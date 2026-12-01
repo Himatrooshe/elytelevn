@@ -42,7 +42,7 @@ export function Header() {
     <header className={`header ${solid ? "solid" : ""} ${pathname === "/" ? "on-home" : ""}`}>
       <div className="header-row">
         <button className={`burger ${menu ? "open" : ""}`} onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}><i aria-hidden="true"/><span>Menu</span></button>
-        <Link className="logo" href="/" aria-label="elyteelevn home">E<i>11</i></Link>
+        <Link className="logo" href="/" aria-label="elyteelevn home"/>
         <div className="header-actions"><button onClick={() => setMenu(true)} aria-label="Search"><SearchIcon/></button><ThemeToggle/><button onClick={() => setCartOpen(true)} aria-label={`Open cart, ${count} items`}><BagIcon/>{count > 0 && <span>{count}</span>}</button></div>
       </div>
     </header>

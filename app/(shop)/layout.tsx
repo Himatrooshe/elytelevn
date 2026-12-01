@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Sans } from "next/font/google";
+import Image from "next/image";
 import Link from "next/link";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -31,7 +32,7 @@ export default async function ShopLayout({ children }: Readonly<{ children: Reac
   ];
   return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head><body className={font.className}><Background video={video}/><CatalogProvider products={products}><StoreProvider><Header/>{children}
     <footer className="footer">
-      <div className="footer-brand"><p className="footer-logo">elyteelevn</p><p className="eyebrow">Made to move</p><p>Everyday streetwear from Bangladesh.</p></div>
+      <div className="footer-brand"><p className="footer-logo"><Image src="/images/logo-stone.jpg" alt="Elyte Elevn, since 2026" width={1100} height={298} sizes="(max-width: 900px) 92vw, 420px"/></p><p className="eyebrow">Made to move</p><p>Everyday streetwear from Bangladesh.</p></div>
       {columns.map(([title, links]) => <nav key={title} aria-label={title}><p className="eyebrow">{title}</p>{links.map(([label, href]) => <Link key={label} href={href}>{label}</Link>)}</nav>)}
       <div className="footer-bottom"><span>© {new Date().getFullYear()} elyteelevn</span><Link href="/help#privacy">Privacy policy</Link></div>
     </footer>
