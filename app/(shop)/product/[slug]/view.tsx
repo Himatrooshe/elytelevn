@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { canBuy, cover, firstChoice, formatPrice, NO_PHOTO, variantOf, type Product } from "../../catalog";
 import { videoUrl } from "../../../../lib/shared";
@@ -11,13 +12,13 @@ import { useStore } from "../../providers";
 import { Reviews } from "../../reviews";
 
 export function ProductView({ product }: { product: Product }) {
-  const { add } = useStore();
+  const { add, setCartOpen } = useStore();
+  const router = useRouter();
   const { products } = useCatalog();
   const start = firstChoice(product);
   const [color, setColor] = useState(start?.color ?? "");
   const [size, setSize] = useState(start?.size ?? "");
   const [quantity, setQuantity] = useState(1);
-  const [notice, setNotice] = useState(false);
   const [sticky, setSticky] = useState(false);
   const buy = useRef<HTMLDivElement>(null);
   const available = canBuy(product, color, size);
@@ -27,6 +28,7 @@ export function ProductView({ product }: { product: Product }) {
   const videos = selected?.videos ?? product.videos;
   const gallery = photos.length || videos.length ? photos : [NO_PHOTO];
   const addToCart = () => add({ slug: product.slug, color, size, quantity });
+  const buyNow = () => { addToCart(); setCartOpen(false); router.push("/checkout"); };
   // One product from each other category completes the outfit.
   const partners = [...new Map(products.filter(p => p.category !== product.category).map(p => [p.category, p.slug])).values()].slice(0, 2);
   const pickColor = (next: string) => { setColor(next); if (!canBuy(product, next, size)) setSize(product.variants.find(v => v.color === next && !v.soldOut)?.size ?? size); };
@@ -57,8 +59,7 @@ export function ProductView({ product }: { product: Product }) {
         </table></div></div>}
         <div ref={buy}>
           <div className="buy-row"><Quantity value={quantity} onChange={setQuantity}/><button className="button" disabled={!available} onClick={addToCart}>Add to cart</button></div>
-          <button className="button outline wide" disabled={!available} onClick={() => setNotice(true)}>Buy now</button>
-          {notice && <p role="status" className="small">Online ordering is not available yet, so no order was placed.</p>}
+          <button className="button outline wide" disabled={!available} onClick={buyNow}>Buy now · Cash on delivery</button>
         </div>
         <details open><summary>Details &amp; fabric</summary><p>{product.description}</p>{product.fabric && <p>Fabric: {product.fabric}</p>}</details>
         {product.fitNotes && <details><summary>Size &amp; fit</summary><p>{product.fitNotes}</p></details>}

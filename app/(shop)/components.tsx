@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { canBuy, cover, firstChoice, formatPrice, inStock, variantOf, type Product } from "./catalog";
 import { useCatalog } from "./catalog-context";
 import { useStore } from "./providers";
@@ -51,15 +51,6 @@ export function Lookbook() {
     <p className="eyebrow">Lookbook</p><p className="muted">Fits, fabric and details, up close.</p>
     <div className="grid lookbook">{photos.slice(0, all ? photos.length : 8).map(photo => <Link className="card-media" key={photo.src} href={`/product/${photo.slug}`}><Image src={photo.src} alt={photo.name} fill sizes="(max-width: 900px) 50vw, 25vw"/></Link>)}</div>
     {!all && photos.length > 8 && <button className="button outline center" onClick={() => setAll(true)}>Show more</button>}
-  </section>;
-}
-
-export function Newsletter() {
-  const [done, setDone] = useState(false);
-  const submit = (e: FormEvent) => { e.preventDefault(); setDone(true); };
-  return <section className="newsletter">
-    <div><p className="eyebrow">Newsletter</p><h2>Stay in the loop</h2><p className="muted">Get an email when the next edition is ready.</p></div>
-    {done ? <p role="status">Demo store: sign-ups are not saved yet.</p> : <form onSubmit={submit}><label htmlFor="email" className="eyebrow">Email</label><div><input id="email" type="email" required placeholder="you@example.com"/><button className="button">Sign up</button></div></form>}
   </section>;
 }
 

@@ -29,11 +29,13 @@ export async function syncCustomer(id: number): Promise<Result | null> {
 }
 
 // Backs up one order and its customer. A failure never affects the order itself.
-export async function syncOrder(id: number, { email = false } = {}): Promise<Result | null> {
+// "to" is the address typed at website checkout, which may differ from the saved one.
+export async function syncOrder(id: number, { email = false, to = "" } = {}): Promise<Result | null> {
   if (!sheetsEnabled()) return null;
   const [row] = await db.select({ order: orders, customer: customers }).from(orders).innerJoin(customers, eq(orders.customerId, customers.id)).where(eq(orders.id, id));
   if (!row) return null;
   const { order, customer } = row;
+  const address = to || customer.email;
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, id)).orderBy(asc(orderItems.id));
   const result = await send({
     sendEmail: email,
@@ -42,7 +44,7 @@ export async function syncOrder(id: number, { email = false } = {}): Promise<Res
       number: orderNumber(order.id), createdAt: order.createdAt, status: title(order.status), paymentStatus: title(order.paymentStatus),
       paymentMethod: paymentMethods[order.paymentMethod as keyof typeof paymentMethods] ?? order.paymentMethod,
       source: sources[order.source as keyof typeof sources] ?? order.source, area: areas[order.deliveryArea as keyof typeof areas] ?? order.deliveryArea,
-      name: order.shipName, phone: order.shipPhone, address: order.shipAddress, email: customer.email, notes: order.notes,
+      name: order.shipName, phone: order.shipPhone, address: order.shipAddress, email: address, notes: order.notes,
       subtotal: order.subtotal, deliveryFee: order.deliveryFee, discount: order.discount, total: order.total,
       items: items.map(i => ({ name: i.productName, color: i.color, size: i.size, quantity: i.quantity, price: i.unitPrice })),
     },
@@ -50,7 +52,7 @@ export async function syncOrder(id: number, { email = false } = {}): Promise<Res
   // Shown in the order's history so staff can see what happened.
   const notes: string[] = [];
   if (!result.ok) notes.push(`Google Sheet backup failed: ${result.error}`);
-  else if (email) notes.push("Saved to Google Sheet", result.emailed ? `Confirmation email sent to ${customer.email}` : result.emailError ? `Email failed: ${result.emailError}` : customer.email ? "Confirmation email was already sent" : "No email address, so no email was sent");
+  else if (email) notes.push("Saved to Google Sheet", result.emailed ? `Confirmation email sent to ${address}` : result.emailError ? `Email failed: ${result.emailError}` : address ? "Confirmation email was already sent" : "No email address, so no email was sent");
   if (result.ok && email) notes.push(...result.ownerEmailed ? ["New order alert sent to the shop"] : result.ownerError ? [`Shop alert failed: ${result.ownerError}`] : []);
   if (notes.length) await db.insert(orderEvents).values(notes.map(message => ({ orderId: id, message: message.slice(0, 300) })));
   return result;

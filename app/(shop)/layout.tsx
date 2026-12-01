@@ -4,6 +4,8 @@ import Link from "next/link";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { Background } from "./background";
+import { siteUrl } from "../../lib/site";
+import { business, hasContact } from "./business";
 import { CatalogProvider } from "./catalog-context";
 import { getCatalog } from "./catalog-server";
 import { Header } from "./header";
@@ -13,7 +15,7 @@ import "./globals.css";
 
 const font = Instrument_Sans({ subsets: ["latin"], display: "swap" });
 
-export const metadata: Metadata = { title: { default: "elyteelevn — Streetwear from Bangladesh", template: "%s — elyteelevn" }, description: "elyteelevn streetwear: sweatpants, sweatshirts and hoodies." };
+export const metadata: Metadata = { metadataBase: new URL(siteUrl), openGraph: { siteName: "elyteelevn", type: "website", images: "/images/elyteelevn-campaign.png" }, title: { default: "elyteelevn — Streetwear from Bangladesh", template: "%s — elyteelevn" }, description: "elyteelevn streetwear: sweatpants, sweatshirts and hoodies." };
 // Always show the latest products and stock from the admin panel.
 export const dynamic = "force-dynamic";
 
@@ -24,7 +26,7 @@ export default async function ShopLayout({ children }: Readonly<{ children: Reac
   const categories = [...new Set(products.map(p => p.category))].sort();
   const columns: [string, [string, string][]][] = [
     ["Shop", [["Shop all", "/shop"], ["Latest drops", "/shop?category=Latest"], ...categories.map(c => [c, `/shop?category=${encodeURIComponent(c)}`] as [string, string])]],
-    ["Help", [["Delivery", "/help#delivery"], ["Return & exchange", "/help#returns"], ["Contact", "/help#contact"]]],
+    ["Help", [["Delivery & payment", "/help#delivery"], ...(business.returns ? [["Return & exchange", "/help#returns"] as [string, string]] : []), ...(hasContact ? [["Contact", "/help#contact"] as [string, string]] : [])]],
     ["elyteelevn", [["Our story", "/about"], ["Privacy policy", "/help#privacy"], ["Terms of service", "/help#terms"]]],
   ];
   return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head><body className={font.className}><Background video={video}/><CatalogProvider products={products}><StoreProvider><Header/>{children}

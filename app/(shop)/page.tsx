@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cover } from "./catalog";
 import { getCatalog } from "./catalog-server";
-import { Lookbook, Newsletter, ProductCard } from "./components";
+import { Lookbook, ProductCard } from "./components";
 
 export default async function Home() {
   const products = await getCatalog();
@@ -35,6 +35,5 @@ export default async function Home() {
       </Link></li>)}</ol>
     </section>}
     <Lookbook/>
-    <Newsletter/>
   </main>;
 }

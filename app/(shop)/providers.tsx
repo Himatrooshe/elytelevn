@@ -10,6 +10,8 @@ type Store = {
   lines: CartLine[];
   add: (...items: Item[]) => void;
   setQuantity: (line: CartLine, quantity: number) => void;
+  clear: () => void;
+  ready: boolean; // true once the saved cart has been read
   cartOpen: boolean;
   setCartOpen: (open: boolean) => void;
 };
@@ -48,7 +50,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSaved(current => current.map(line => same(line, target) ? { ...line, quantity } : line).filter(line => line.quantity > 0));
   }, []);
 
-  return <StoreContext.Provider value={{ lines, add, setQuantity, cartOpen, setCartOpen }}>{children}</StoreContext.Provider>;
+  const clear = useCallback(() => setSaved([]), []);
+
+  return <StoreContext.Provider value={{ lines, add, setQuantity, clear, ready: loaded, cartOpen, setCartOpen }}>{children}</StoreContext.Provider>;
 }
 
 export function useStore() {

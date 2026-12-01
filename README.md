@@ -1,7 +1,7 @@
 # elyteelevn
 
 Shop at `/` showing published products, and an admin panel at `/11` for orders, products and customers.
-Online checkout is not connected yet.
+Checkout is cash on delivery. Delivery charges are set in `lib/shared.ts`.
 Next.js, PostgreSQL (Drizzle ORM), ImageKit for photos.
 
 ## Run locally

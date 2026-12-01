@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Tx } from "../db";
-import { customers, orderEvents, orderItems, orders, productColors, products, variants } from "../db/schema";
+import { customers, loginAttempts, orderEvents, orderItems, orders, productColors, products, variants } from "../db/schema";
 import { UserError } from "./errors";
 import { areas, nextStatuses, normalizePhone, orderStatuses, paymentMethods, paymentStatuses, releasesStock, sources, title, type OrderStatus, type PaymentStatus } from "./shared";
 
@@ -37,12 +37,20 @@ async function takeStock(tx: Tx, variantId: number, quantity: number, label: str
   if (!taken.length) throw new UserError(`Not enough stock for ${label}.`);
 }
 
-export async function createOrder(raw: unknown): Promise<number> {
+type CreateOptions = {
+  expectedTotal?: number; // refuses the order if prices changed since the customer saw them
+  keepSavedEmail?: boolean; // public orders must not replace an existing customer's email
+  claim?: string; // a one-time key that stops the same checkout being saved twice
+};
+
+export async function createOrder(raw: unknown, options: CreateOptions = {}): Promise<number> {
   const input = orderInput.parse(raw);
   const quantities = new Map<number, number>();
   for (const item of input.items) quantities.set(item.variantId, (quantities.get(item.variantId) ?? 0) + item.quantity);
 
   return db.transaction(async tx => {
+    // Waits here if the same checkout is already being saved, then fails.
+    if (options.claim && !(await tx.insert(loginAttempts).values({ key: options.claim, count: 0 }).onConflictDoNothing().returning({ key: loginAttempts.key })).length) throw new UserError("This order is already being placed.");
     // Prices come from the database, never from the browser.
     const found = await tx.select({ variant: variants, product: products, color: productColors.name }).from(variants)
       .innerJoin(products, eq(variants.productId, products.id)).innerJoin(productColors, eq(variants.colorId, productColors.id))
@@ -58,17 +66,19 @@ export async function createOrder(raw: unknown): Promise<number> {
     const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
     const total = subtotal + input.deliveryFee - input.discount;
     if (total < 0) throw new UserError("The discount is larger than the order total.");
+    if (options.expectedTotal !== undefined && options.expectedTotal !== total) throw new UserError("A price has changed. Check the new total and place the order again.");
 
     await tx.insert(customers).values({ name: input.name, phone: input.phone, email: input.email, address: input.address }).onConflictDoNothing({ target: customers.phone });
     // A newly entered email replaces the saved one, so the confirmation reaches the right inbox.
-    if (input.email) await tx.update(customers).set({ email: input.email }).where(eq(customers.phone, input.phone));
+    if (input.email) await tx.update(customers).set({ email: input.email }).where(and(eq(customers.phone, input.phone), options.keepSavedEmail ? eq(customers.email, "") : undefined));
     const [customer] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.phone, input.phone));
     const [order] = await tx.insert(orders).values({
       customerId: customer.id, shipName: input.name, shipPhone: input.phone, shipAddress: input.address, deliveryArea: input.deliveryArea,
       paymentMethod: input.paymentMethod, source: input.source, deliveryFee: input.deliveryFee, discount: input.discount, notes: input.notes, subtotal, total,
     }).returning({ id: orders.id });
     await tx.insert(orderItems).values(lines.map(line => ({ ...line, orderId: order.id })));
-    await tx.insert(orderEvents).values({ orderId: order.id, message: "Order created" });
+    await tx.insert(orderEvents).values({ orderId: order.id, message: input.source === "website" ? "Order placed on the website" : "Order created" });
+    if (options.claim) await tx.update(loginAttempts).set({ count: order.id }).where(eq(loginAttempts.key, options.claim));
     return order.id;
   });
 }

@@ -18,7 +18,9 @@ export const paymentStatuses = ["unpaid", "paid", "refunded"] as const;
 export type PaymentStatus = (typeof paymentStatuses)[number];
 
 export const paymentMethods = { cod: "Cash on delivery", bkash: "bKash", nagad: "Nagad", bank: "Bank transfer" } as const;
-export const sources = { instagram: "Instagram", facebook: "Facebook", phone: "Phone", other: "Other" } as const;
+export const sources = { website: "Website", instagram: "Instagram", facebook: "Facebook", phone: "Phone", other: "Other" } as const;
+// Delivery charge in taka for each area.
+export const deliveryFees = { dhaka: 70, outside: 130 } as const;
 export const areas = { dhaka: "Inside Dhaka", outside: "Outside Dhaka" } as const;
 export const productStatuses = ["draft", "active", "archived"] as const;
 export const productLabels = ["New drop", "Best seller", "Limited", "Winter drop"] as const;

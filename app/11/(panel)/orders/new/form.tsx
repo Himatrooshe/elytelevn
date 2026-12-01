@@ -1,19 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { areas, normalizePhone, paymentMethods, sources, taka } from "../../../../../lib/shared";
+import { areas, deliveryFees as fees, normalizePhone, paymentMethods, sources, taka } from "../../../../../lib/shared";
 import { createOrderAction, type State } from "../../../actions";
 import { Notice } from "../../../ui";
 
 type Option = { id: number; productId: number; product: string; color: string; size: string; stock: number; price: number };
 type Person = { name: string; phone: string; email: string; address: string };
-// Default charges. Staff can change them on each order.
-const fees = { dhaka: 70, outside: 130 };
 
 export function OrderForm({ options, customers }: { options: Option[]; customers: Person[] }) {
   const [who, setWho] = useState({ name: "", phone: "", email: "", address: "" });
   const [area, setArea] = useState<keyof typeof areas>("dhaka");
-  const [fee, setFee] = useState(String(fees.dhaka));
+  const [fee, setFee] = useState<string>(String(fees.dhaka));
   const [discount, setDiscount] = useState("0");
   const [method, setMethod] = useState("cod");
   const [source, setSource] = useState("instagram");

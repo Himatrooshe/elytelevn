@@ -54,7 +54,6 @@ export function Header() {
 function Cart() {
   const { lines, setQuantity, cartOpen, setCartOpen } = useStore();
   const { find } = useCatalog();
-  const [notice, setNotice] = useState(false);
   const rows = lines.map(line => { const product = find(line.slug)!; return { line, product, price: variantOf(product, line.color, line.size)!.price }; });
   const total = rows.reduce((sum, r) => sum + r.price * r.line.quantity, 0);
   const close = () => setCartOpen(false);
@@ -69,7 +68,7 @@ function Cart() {
           <div><h3>{product.name}</h3><p>{line.color} / {line.size}</p><p>{formatPrice(price * line.quantity)}</p>
             <div className="line-actions"><Quantity value={line.quantity} onChange={value => setQuantity(line, Math.max(1, value))}/><button onClick={() => setQuantity(line, 0)}>Remove</button></div>
           </div></div>)}</div>
-        <div className="cart-footer"><div><span>Subtotal</span><strong>{formatPrice(total)}</strong></div><button className="button wide" onClick={() => setNotice(true)}>Check out</button>{notice && <p role="status">Online checkout is not available yet, so no order was placed.</p>}</div>
+        <div className="cart-footer"><div><span>Subtotal</span><strong>{formatPrice(total)}</strong></div><Link className="button wide" href="/checkout" onClick={close}>Check out · Cash on delivery</Link></div>
       </>}
     </aside>
   </>;
