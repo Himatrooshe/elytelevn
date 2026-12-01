@@ -1,0 +1,38 @@
+// Types and helpers safe to use in both server and browser code.
+export const orderStatuses = ["pending", "confirmed", "packed", "shipped", "delivered", "cancelled", "returned"] as const;
+export type OrderStatus = (typeof orderStatuses)[number];
+
+export const nextStatuses: Record<OrderStatus, OrderStatus[]> = {
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["packed", "cancelled"],
+  packed: ["shipped", "cancelled"],
+  shipped: ["delivered", "returned"],
+  delivered: ["returned"],
+  cancelled: ["pending"],
+  returned: [],
+};
+// Orders in these states hold no stock.
+export const releasesStock = (status: OrderStatus) => status === "cancelled" || status === "returned";
+
+export const paymentStatuses = ["unpaid", "paid", "refunded"] as const;
+export type PaymentStatus = (typeof paymentStatuses)[number];
+
+export const paymentMethods = { cod: "Cash on delivery", bkash: "bKash", nagad: "Nagad", bank: "Bank transfer" } as const;
+export const sources = { instagram: "Instagram", facebook: "Facebook", phone: "Phone", other: "Other" } as const;
+export const areas = { dhaka: "Inside Dhaka", outside: "Outside Dhaka" } as const;
+export const productStatuses = ["draft", "active", "archived"] as const;
+export const productLabels = ["New drop", "Best seller", "Limited", "Winter drop"] as const;
+
+export const taka = (value: number) => `Tk ${value.toLocaleString("en-US")}`;
+export const orderNumber = (id: number) => `E11-${1000 + id}`;
+export const title = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+export const date = (value: Date) => value.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+export const dateTime = (value: Date) => value.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Dhaka" });
+
+// Bangladeshi numbers are stored as 01XXXXXXXXX so one person is not saved twice.
+export function normalizePhone(input: string) {
+  const digits = input.replace(/\D/g, "");
+  return digits.startsWith("8801") ? digits.slice(2) : digits;
+}
+
+export const imageUrl = (url: string, width: number) => url.startsWith("https://ik.imagekit.io/") ? `${url}?tr=w-${width}` : url;

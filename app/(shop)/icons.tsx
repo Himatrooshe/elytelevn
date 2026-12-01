@@ -1,0 +1,9 @@
+type IconProps = { size?: number; className?: string };
+const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+export function SearchIcon({ size = 21, className }: IconProps) { return <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><circle {...base} cx="11" cy="11" r="6.5"/><path {...base} d="m16 16 4.2 4.2"/></svg> }
+export function BagIcon({ size = 21, className }: IconProps) { return <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path {...base} d="M5 8.5h14l-1 12H6l-1-12Z"/><path {...base} d="M9 9V6.5a3 3 0 0 1 6 0V9"/></svg> }
+export function MenuIcon({ size = 22, className }: IconProps) { return <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path {...base} d="M3 7h18M3 17h18"/></svg> }
+export function CloseIcon({ size = 22, className }: IconProps) { return <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path {...base} d="m5 5 14 14M19 5 5 19"/></svg> }
+export function ArrowIcon({ size = 18, className }: IconProps) { return <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path {...base} d="M4 12h15M14 7l5 5-5 5"/></svg> }
+export function PlusIcon({ size = 18, className }: IconProps) { return <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path {...base} d="M12 4v16M4 12h16"/></svg> }
+export function UserIcon({ size = 21, className }: IconProps) { return <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><circle {...base} cx="12" cy="8" r="4"/><path {...base} d="M4.5 20c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5"/></svg> }
