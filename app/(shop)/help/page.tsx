@@ -15,7 +15,6 @@ export default function HelpPage() {
     </section>}
     <section id="privacy"><h2>Privacy policy</h2>
       <p>When you place an order we collect your name, mobile number, delivery address, any order note and, if you give it, your email address. We use these details to process, confirm and deliver your order.</p>
-      <p>Order records are kept in our database and in a Google Sheet backup, and order emails are sent through Google. Our website uses outside providers for hosting, database and image storage. We do not take card or online payments.</p>
       <p>Your cart and light or dark mode choice are saved in your own browser. {hasContact ? "Contact us" : "You can ask us"} to correct or delete your details.</p>
     </section>
     <section id="terms"><h2>Terms of service</h2>

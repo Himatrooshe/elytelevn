@@ -44,7 +44,8 @@ export function BestSellers() {
 export function Lookbook() {
   const { products } = useCatalog();
   const [all, setAll] = useState(false);
-  const photos = products.flatMap(p => p.images.map(src => ({ src, name: p.name, slug: p.slug })));
+  // Each photo appears once, even when two products share it.
+  const photos = [...new Map(products.flatMap(p => p.images.map(src => [src, { src, name: p.name, slug: p.slug }]))).values()];
   // Shown once there are enough real photos to fill a row.
   if (photos.length < 4) return null;
   return <section className="section">
