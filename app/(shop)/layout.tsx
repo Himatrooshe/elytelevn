@@ -16,7 +16,7 @@ import "./globals.css";
 
 const font = Instrument_Sans({ subsets: ["latin"], display: "swap" });
 
-export const metadata: Metadata = { metadataBase: new URL(siteUrl), openGraph: { siteName: "elyteelevn", type: "website", images: "/images/elyteelevn-campaign.png" }, title: { default: "elyteelevn — Streetwear from Bangladesh", template: "%s — elyteelevn" }, description: "elyteelevn streetwear: sweatpants, sweatshirts and hoodies." };
+export const metadata: Metadata = { verification: { google: "BpoP0XlMEbxA5ld-mqr4KqXBOZGBDE3fIgjbrwD8DA4" }, metadataBase: new URL(siteUrl), openGraph: { siteName: "elyteelevn", type: "website", images: "/images/elyteelevn-campaign.png" }, title: { default: "elyteelevn — Streetwear from Bangladesh", template: "%s — elyteelevn" }, description: "elyteelevn streetwear: sweatpants, sweatshirts and hoodies." };
 // Always show the latest products and stock from the admin panel.
 export const dynamic = "force-dynamic";
 
