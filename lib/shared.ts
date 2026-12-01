@@ -35,4 +35,13 @@ export function normalizePhone(input: string) {
   return digits.startsWith("8801") ? digits.slice(2) : digits;
 }
 
+// ImageKit free plan, from https://imagekit.io/plans (checked December 2026).
+export const imageKitFree = { photoMb: 25, videoMb: 100, storageGb: 3, bandwidthGb: 20, videoUnits: 500 } as const;
+// Files sent through our own server. Vercel rejects requests above about 4.5 MB.
+export const SERVER_UPLOAD_MB = 4;
+
+export const isVideo = (url: string) => /\.(mp4|webm)$/i.test(url.split("?")[0]);
+// The original file is served, so playing a video does not spend ImageKit video processing units.
+export const videoUrl = (url: string) => url.startsWith("https://ik.imagekit.io/") ? `${url}?tr=orig-true` : url;
+
 export const imageUrl = (url: string, width: number) => url.startsWith("https://ik.imagekit.io/") ? `${url}?tr=w-${width}` : url;

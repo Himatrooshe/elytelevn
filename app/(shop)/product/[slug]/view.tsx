@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { canBuy, cover, firstChoice, formatPrice, NO_PHOTO, variantOf, type Product } from "../../catalog";
+import { videoUrl } from "../../../../lib/shared";
 import { useCatalog } from "../../catalog-context";
 import { Bundle, Price, ProductCard } from "../../components";
 import { Quantity } from "../../header";
@@ -21,8 +22,10 @@ export function ProductView({ product }: { product: Product }) {
   const buy = useRef<HTMLDivElement>(null);
   const available = canBuy(product, color, size);
   const price = variantOf(product, color, size)?.price ?? product.price;
-  const photos = product.colors.find(c => c.name === color)?.images ?? product.images;
-  const gallery = photos.length ? photos : product.images.length ? product.images : [NO_PHOTO];
+  const selected = product.colors.find(c => c.name === color);
+  const photos = selected?.images.length ? selected.images : product.images;
+  const videos = selected?.videos ?? product.videos;
+  const gallery = photos.length || videos.length ? photos : [NO_PHOTO];
   const addToCart = () => add({ slug: product.slug, color, size, quantity });
   // One product from each other category completes the outfit.
   const partners = [...new Map(products.filter(p => p.category !== product.category).map(p => [p.category, p.slug])).values()].slice(0, 2);
@@ -36,7 +39,10 @@ export function ProductView({ product }: { product: Product }) {
 
   return <main>
     <div className="product">
-      <div className={`gallery ${gallery.length === 1 ? "single" : ""}`}>{gallery.map((src, i) => <div className="card-media" key={src}><Image src={src} alt={`${product.name}, view ${i + 1}`} fill priority={i === 0} sizes="(max-width: 900px) 90vw, 35vw"/></div>)}</div>
+      <div className={`gallery ${gallery.length + videos.length === 1 ? "single" : ""}`}>
+        {gallery.map((src, i) => <div className="card-media" key={src}><Image src={src} alt={`${product.name}, view ${i + 1}`} fill priority={i === 0} sizes="(max-width: 900px) 90vw, 35vw"/></div>)}
+        {videos.map((src, i) => <div className="card-media" key={src}><video src={`${videoUrl(src)}#t=0.1`} aria-label={`${product.name}, video ${i + 1}`} controls muted loop playsInline preload="metadata"/></div>)}
+      </div>
       <div className="info">
         <h1>{product.name}</h1>
         <Price product={{ ...product, price, compareAt: product.compareAt && product.compareAt > price ? product.compareAt : null }}/>

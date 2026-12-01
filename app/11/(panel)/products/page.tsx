@@ -5,7 +5,7 @@ import Link from "next/link";
 import { db } from "../../../../db";
 import { productImages, products, uploads, variants } from "../../../../db/schema";
 import { like, one, PAGE_SIZE, pageNumber, type Search as Params } from "../../../../lib/query";
-import { imageUrl, productStatuses, taka, title } from "../../../../lib/shared";
+import { imageUrl, isVideo, productStatuses, taka, title } from "../../../../lib/shared";
 import { Heading, Pager, Search, Status } from "../../parts";
 
 export const metadata = { title: "Products" };
@@ -34,7 +34,7 @@ export default async function Products({ searchParams }: { searchParams: Params 
       {list.slice(0, PAGE_SIZE).map(p => {
         const mine = stock.filter(v => v.productId === p.id);
         const lows = mine.filter(v => v.stock <= p.lowStockAt).length;
-        const image = images.find(i => i.productId === p.id);
+        const image = images.find(i => i.productId === p.id && !isVideo(i.url));
         return <tr key={p.id}>
           <td data-label="Product"><Link className="product-cell" href={`/11/products/${p.id}`}>{image ? <img src={imageUrl(image.url, 120)} alt="" width={44} height={56}/> : <i>No photo</i>}<strong>{p.name}</strong></Link></td>
           <td data-label="Category">{p.category}</td>

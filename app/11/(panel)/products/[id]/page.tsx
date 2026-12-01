@@ -5,6 +5,8 @@ import { db } from "../../../../../db";
 import { productColors, productImages, products, uploads, variants } from "../../../../../db/schema";
 import { one, parseId, type Search } from "../../../../../lib/query";
 import { deleteProductAction } from "../../../actions";
+import { imageKitFree, SERVER_UPLOAD_MB } from "../../../../../lib/shared";
+import { canUploadDirect } from "../../../../../lib/storage";
 import { Heading, Status } from "../../../parts";
 import { ActionButton } from "../../../ui";
 import type { Draft } from "../draft";
@@ -38,7 +40,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
   return <>
     <Heading name={product.name} back={["/11/products", "Products"]}><Status value={product.status}/></Heading>
     {saved && <p className="notice ok" role="status">Product saved.</p>}
-    <ProductForm key={version} id={id} initial={initial} categories={categories.map(c => c.name)}/>
+    <ProductForm direct={canUploadDirect()} videoMb={canUploadDirect() ? imageKitFree.videoMb : SERVER_UPLOAD_MB} key={version} id={id} initial={initial} categories={categories.map(c => c.name)}/>
     <ActionButton action={deleteProductAction.bind(null, id)} className="ghost danger-text" confirm="Delete this product and its photos permanently?">Delete product</ActionButton>
   </>;
 }

@@ -101,7 +101,7 @@ small { display:block; color:var(--muted); font-size:12px; font-weight:400; }
 .grid-table i { display:inline-block; width:11px; height:11px; margin-right:7px; border:1px solid var(--edge); border-radius:50%; }
 .photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; }
 .photos:empty { display:none; }
-.photos img { display:block; width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:8px; margin-bottom:6px; background:var(--bg); }
+.photos img,.photos video { display:block; width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:8px; margin-bottom:6px; background:var(--bg); }
 .photos div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; }
 .upload { align-items:center; padding:20px; border:1px dashed var(--edge); border-radius:10px; cursor:pointer; }
 .upload:focus-within { outline:2px solid var(--blue); }

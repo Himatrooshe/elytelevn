@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { cover, formatPrice, variantOf } from "./catalog";
 import { useCatalog } from "./catalog-context";
-import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from "./icons";
+import { BagIcon, CloseIcon, SearchIcon } from "./icons";
+import { Menu } from "./menu";
 import { useStore } from "./providers";
 import { ThemeToggle } from "./theme";
 
@@ -16,24 +17,16 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { lines, setCartOpen } = useStore();
-  const { categories } = useCatalog();
-  const categoryLink = (c: string) => `/shop?category=${encodeURIComponent(c)}`;
-  const menus: { label: string; href: string; links?: string[][] }[] = [
-    { label: "Shop", href: "/shop", links: [["Shop all", "/shop"], ...categories.map(c => [c, categoryLink(c)])] },
-    { label: "Latest drops", href: "/shop?category=Latest" },
-    { label: "Build your fit", href: "/build" },
-  ];
   const [menu, setMenu] = useState(false);
-  const [dropdown, setDropdown] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [query, setQuery] = useState("");
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const close = () => { setMenu(false); setDropdown(""); };
+  const close = () => setMenu(false);
 
-  useEffect(() => { setMenu(false); setDropdown(""); setCartOpen(false); }, [pathname, setCartOpen]);
+  useEffect(() => { setMenu(false); setCartOpen(false); }, [pathname, setCartOpen]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setDropdown(""); setCartOpen(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setCartOpen(false); } };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("keydown", onKey);
@@ -42,25 +35,18 @@ export function Header() {
 
   const submit = (e: FormEvent) => { e.preventDefault(); close(); router.push(`/shop?q=${encodeURIComponent(query.trim())}`); };
   const search = <form className="search-box" onSubmit={submit} role="search"><SearchIcon size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search hoodies, sweatpants..." aria-label="Search products"/></form>;
-  const solid = pathname !== "/" || scrolled || !!dropdown;
+  const solid = pathname !== "/" || scrolled;
 
   return <>
     <div className="ticker" aria-label="Store announcements"><div className="ticker-track">{[0, 1].map(copy => <div key={copy} aria-hidden={copy === 1}>{updates.map(item => <span key={item}>{item}<b>+</b></span>)}</div>)}</div></div>
-    <header className={`header ${solid ? "solid" : ""} ${pathname === "/" ? "on-home" : ""}`} onMouseLeave={() => setDropdown("")}>
+    <header className={`header ${solid ? "solid" : ""} ${pathname === "/" ? "on-home" : ""}`}>
       <div className="header-row">
-        <button className="menu-button" onClick={() => setMenu(true)} aria-label="Open menu"><MenuIcon/></button>
-        <nav className="main-nav" aria-label="Primary">{menus.map(item => <Link key={item.label} href={item.href} onClick={close} onMouseEnter={() => setDropdown(item.links ? item.label : "")} onFocus={() => setDropdown(item.links ? item.label : "")}>{item.label}</Link>)}</nav>
+        <button className={`burger ${menu ? "open" : ""}`} onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}><i aria-hidden="true"/><span>Menu</span></button>
         <Link className="logo" href="/" aria-label="elyteelevn home">E<i>11</i></Link>
-        <div className="header-actions">{search}<ThemeToggle/><button onClick={() => setCartOpen(true)} aria-label={`Open cart, ${count} items`}><BagIcon/>{count > 0 && <span>{count}</span>}</button></div>
+        <div className="header-actions"><button onClick={() => setMenu(true)} aria-label="Search"><SearchIcon/></button><ThemeToggle/><button onClick={() => setCartOpen(true)} aria-label={`Open cart, ${count} items`}><BagIcon/>{count > 0 && <span>{count}</span>}</button></div>
       </div>
-      {menus.filter(item => item.label === dropdown).map(item => <div className="dropdown" key={item.label}><div>{item.links!.map(([label, href]) => <Link key={label} href={href} onClick={close}>{label}</Link>)}</div></div>)}
     </header>
-    <div className={`overlay ${menu ? "show" : ""}`} onClick={close}/>
-    <aside className={`drawer drawer-left ${menu ? "open" : ""}`} inert={!menu}>
-      <button className="drawer-close" onClick={close} aria-label="Close menu"><CloseIcon/></button>
-      {search}
-      <nav>{menus.map(item => <Link key={item.label} href={item.href} onClick={close}>{item.label}</Link>)}{categories.map(c => <Link className="sub" key={c} href={categoryLink(c)} onClick={close}>{c}</Link>)}</nav>
-    </aside>
+    <Menu open={menu} onClose={close} search={search}/>
     <Cart/>
   </>;
 }

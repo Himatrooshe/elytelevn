@@ -4,7 +4,7 @@
 import { useEffect, useState, useTransition } from "react";
 import type { SizeChart } from "../../../../db/schema";
 import type { Draft } from "./draft";
-import { imageUrl, productLabels, productStatuses, title } from "../../../../lib/shared";
+import { imageKitFree, imageUrl, isVideo, productLabels, productStatuses, title, videoUrl } from "../../../../lib/shared";
 import { saveProductAction, type State } from "../../actions";
 import { Notice } from "../../ui";
 
@@ -26,7 +26,31 @@ async function shrink(file: File) {
   return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not process the photo.")), "image/jpeg", 0.85));
 }
 
-export function ProductForm({ id, initial, categories }: { id: number | null; initial: Draft; categories: string[] }) {
+async function reply(response: Response) {
+  const result = await response.json().catch(() => ({ error: "Upload failed. Please try again." }));
+  if (!response.ok) throw new Error(result.error ?? result.message ?? "Upload failed. Please try again.");
+  return result;
+}
+
+async function sendToServer(file: Blob, name: string): Promise<{ uploadId: number; url: string }> {
+  const body = new FormData();
+  body.set("file", file, name);
+  return reply(await fetch("/11/api/upload", { method: "POST", body }));
+}
+
+async function sendToImageKit(file: File): Promise<{ uploadId: number; url: string }> {
+  const permit = await reply(await fetch("/11/api/upload/direct"));
+  const body = new FormData();
+  for (const [key, value] of Object.entries(permit)) body.set(key, String(value));
+  body.set("file", file);
+  body.set("fileName", file.name);
+  const response = await fetch("https://upload.imagekit.io/api/v1/files/upload", { method: "POST", body });
+  const uploaded = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`ImageKit: ${uploaded.message ?? "upload failed. Please try again."}`);
+  return reply(await fetch("/11/api/upload/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileId: uploaded.fileId }) }));
+}
+
+export function ProductForm({ id, initial, categories, videoMb, direct }: { id: number | null; initial: Draft; categories: string[]; videoMb: number; direct: boolean }) {
   const [draft, setDraft] = useState(initial);
   const [size, setSize] = useState("");
   const [state, setState] = useState<State>({});
@@ -59,17 +83,17 @@ export function ProductForm({ id, initial, categories }: { id: number | null; in
     setUploading(true); setState({});
     try {
       for (const file of Array.from(files)) {
-        const body = new FormData();
-        body.set("file", await shrink(file), "photo.jpg");
-        const response = await fetch("/11/api/upload", { method: "POST", body });
-        const result = await response.json().catch(() => ({ error: "Upload failed. Please try again." }));
-        if (!response.ok) throw new Error(result.error);
+        const video = file.type.startsWith("video/");
+        if (video && !["video/mp4", "video/webm"].includes(file.type)) throw new Error(`${file.name}: use an MP4 or WebM video.`);
+        if (video && file.size > videoMb * 1024 * 1024) throw new Error(`${file.name}: videos must be under ${videoMb} MB.`);
+        const result = !video ? await sendToServer(await shrink(file), "photo.jpg") : direct ? await sendToImageKit(file) : await sendToServer(file, file.name);
         setDirty(true);
         setDraft(d => ({ ...d, images: [...d.images, { uploadId: result.uploadId, url: result.url, colorKey }] }));
       }
     } catch (error) { setState({ error: error instanceof Error ? error.message : "Upload failed." }); }
     setUploading(false);
   };
+  const coverId = draft.images.find(i => !isVideo(i.url))?.uploadId;
   const makeCover = (uploadId: number) => change({ images: [...draft.images].sort((a, b) => Number(b.uploadId === uploadId) - Number(a.uploadId === uploadId)) });
 
   const submit = (e: React.FormEvent) => {
@@ -142,14 +166,16 @@ export function ProductForm({ id, initial, categories }: { id: number | null; in
         <label>Original price, if discounted (Tk)<input type="number" min="1" step="1" {...field("compareAt")}/></label>
         <label>Warn when stock is at or below<input type="number" min="0" step="1" {...field("lowStockAt")}/></label>
       </section>
-      <section className="card"><h2>Photos</h2>
+      <section className="card"><h2>Photos and videos</h2>
         <ul className="photos">{draft.images.map((image, i) => <li key={image.uploadId}>
-          <img src={imageUrl(image.url, 400)} alt={`Product photo ${i + 1}`}/>
-          <select value={image.colorKey ?? ""} aria-label="Color shown in this photo" onChange={e => change({ images: draft.images.map(x => x.uploadId === image.uploadId ? { ...x, colorKey: e.target.value || null } : x) })}><option value="">All colors</option>{draft.colors.map(c => <option key={c.key} value={c.key}>{c.name || "New color"}</option>)}</select>
-          <div>{i === 0 ? <span className="muted small">Cover</span> : <button type="button" className="ghost" onClick={() => makeCover(image.uploadId)}>Make cover</button>}<button type="button" className="ghost danger-text" onClick={() => change({ images: draft.images.filter(x => x.uploadId !== image.uploadId) })}>Remove</button></div>
+          {isVideo(image.url) ? <video src={videoUrl(image.url)} aria-label={`Product video ${i + 1}`} controls muted playsInline preload="metadata"/> : <img src={imageUrl(image.url, 400)} alt={`Product photo ${i + 1}`}/>}
+          <select value={image.colorKey ?? ""} aria-label="Color shown in this file" onChange={e => change({ images: draft.images.map(x => x.uploadId === image.uploadId ? { ...x, colorKey: e.target.value || null } : x) })}><option value="">All colors</option>{draft.colors.map(c => <option key={c.key} value={c.key}>{c.name || "New color"}</option>)}</select>
+          <div>{isVideo(image.url) ? <span className="muted small">Video</span> : image.uploadId === coverId ? <span className="muted small">Cover</span> : <button type="button" className="ghost" onClick={() => makeCover(image.uploadId)}>Make cover</button>}<button type="button" className="ghost danger-text" onClick={() => change({ images: draft.images.filter(x => x.uploadId !== image.uploadId) })}>Remove</button></div>
         </li>)}</ul>
-        <label className="upload">{uploading ? "Uploading…" : "+ Upload photos"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={uploading} onChange={e => { if (e.target.files?.length) void upload(e.target.files, draft.colors.length === 1 ? draft.colors[0].key : null); e.target.value = ""; }}/></label>
-        <p className="muted small">Photo changes apply when you save.</p>
+        <label className="upload">{uploading ? "Uploading…" : "+ Upload photos or videos"}<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple disabled={uploading} onChange={e => { if (e.target.files?.length) void upload(e.target.files, draft.colors.length === 1 ? draft.colors[0].key : null); e.target.value = ""; }}/></label>
+        <p className="muted small">JPG, PNG or WebP photos (resized automatically). MP4 or WebM videos up to {videoMb} MB. Changes apply when you save.</p>
+        <p className="muted small">ImageKit free plan: {imageKitFree.photoMb} MB per photo, {imageKitFree.videoMb} MB per video, {imageKitFree.storageGb} GB storage, {imageKitFree.bandwidthGb} GB bandwidth and {imageKitFree.videoUnits} video processing units a month.</p>
+        {!direct && <p className="muted small">To upload videos up to {imageKitFree.videoMb} MB, add IMAGEKIT_PUBLIC_KEY to the hosting settings.</p>}
       </section>
       <section className="card"><h2>Labels</h2><div className="chips">{productLabels.map(l => <button type="button" key={l} aria-pressed={draft.labels.includes(l)} onClick={() => change({ labels: draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l] })}>{l}</button>)}</div></section>
     </div>

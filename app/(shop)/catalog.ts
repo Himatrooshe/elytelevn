@@ -12,7 +12,8 @@ export type Product = {
   labels: string[];
   sizes: string[];
   images: string[];
-  colors: { name: string; hex: string; images: string[] }[];
+  videos: string[];
+  colors: { name: string; hex: string; images: string[]; videos: string[] }[];
   variants: { color: string; size: string; price: number; soldOut: boolean }[];
   chart: { columns: string[]; rows: { size: string; values: string[] }[] } | null;
 };

@@ -2,7 +2,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
 
-if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set. Copy .env.example to .env.local.");
+// `next build` imports this file but never queries, so only a running app needs the URL.
+if (!process.env.DATABASE_URL && process.env.NEXT_PHASE !== "phase-production-build") throw new Error("DATABASE_URL is not set. Set it in .env.local or in your hosting provider's environment variables.");
 
 // One pool per process, reused across hot reloads. Works with local Postgres and Neon.
 const globalForDb = globalThis as unknown as { pool?: Pool };

@@ -9,3 +9,4 @@ seed/photos/
 next-env.d.ts
 .DS_Store
 .admin-login*
+.neon
