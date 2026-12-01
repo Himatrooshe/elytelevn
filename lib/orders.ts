@@ -20,6 +20,7 @@ export const customerInput = z.object({
 export const orderInput = z.object({
   name: text(100).min(1, "Enter the customer's name."),
   phone,
+  email: z.union([z.literal(""), z.email("Enter a valid email address.")]).default(""),
   address: text(500).min(1, "Enter a delivery address."),
   deliveryArea: z.enum(Object.keys(areas) as [keyof typeof areas]),
   paymentMethod: z.enum(Object.keys(paymentMethods) as [keyof typeof paymentMethods]),
@@ -58,7 +59,9 @@ export async function createOrder(raw: unknown): Promise<number> {
     const total = subtotal + input.deliveryFee - input.discount;
     if (total < 0) throw new UserError("The discount is larger than the order total.");
 
-    await tx.insert(customers).values({ name: input.name, phone: input.phone, address: input.address }).onConflictDoNothing({ target: customers.phone });
+    await tx.insert(customers).values({ name: input.name, phone: input.phone, email: input.email, address: input.address }).onConflictDoNothing({ target: customers.phone });
+    // A newly entered email replaces the saved one, so the confirmation reaches the right inbox.
+    if (input.email) await tx.update(customers).set({ email: input.email }).where(eq(customers.phone, input.phone));
     const [customer] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.phone, input.phone));
     const [order] = await tx.insert(orders).values({
       customerId: customer.id, shipName: input.name, shipPhone: input.phone, shipAddress: input.address, deliveryArea: input.deliveryArea,

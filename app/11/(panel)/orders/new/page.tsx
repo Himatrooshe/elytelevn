@@ -13,7 +13,7 @@ export default async function NewOrder() {
     db.select({ id: variants.id, productId: products.id, product: products.name, color: productColors.name, size: variants.size, stock: variants.stock, price: variants.price, base: products.price })
       .from(variants).innerJoin(products, eq(variants.productId, products.id)).innerJoin(productColors, eq(variants.colorId, productColors.id))
       .where(and(ne(products.status, "archived"))).orderBy(asc(products.name), asc(productColors.position), asc(variants.id)),
-    db.select({ name: customers.name, phone: customers.phone, address: customers.address }).from(customers).orderBy(asc(customers.name)).limit(2000),
+    db.select({ name: customers.name, phone: customers.phone, email: customers.email, address: customers.address }).from(customers).orderBy(asc(customers.name)).limit(2000),
   ]);
   return <><Heading name="New order" back={["/11/orders", "Orders"]}/><OrderForm options={options.map(o => ({ ...o, price: o.price ?? o.base }))} customers={people}/></>;
 }

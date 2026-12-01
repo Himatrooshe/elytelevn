@@ -4,6 +4,7 @@ import { and, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { db } from "../../db";
 import { customers, orders } from "../../db/schema";
 import { message, UserError } from "../../lib/errors";
@@ -11,6 +12,7 @@ import { verifyLogin } from "../../lib/login";
 import { changePayment, changeStatus, createOrder, customerInput, deleteOrder } from "../../lib/orders";
 import { deleteProduct, saveProduct } from "../../lib/products";
 import { createSession, destroySession, requireAdmin } from "../../lib/session";
+import { syncCustomer, syncOrder } from "../../lib/sheets";
 
 export type State = { error?: string; ok?: string };
 
@@ -57,14 +59,19 @@ export async function createOrderAction(input: unknown): Promise<State> {
   let id = 0;
   const state = await guarded(async () => { id = await createOrder(input); });
   if (state.error) return state;
+  // Runs after the page responds, so Google being slow never delays the order.
+  after(() => syncOrder(id, { email: true }));
   redirect(`/11/orders/${id}`);
 }
 
-export async function statusAction(id: number, status: string) { return guarded(() => changeStatus(id, status)); }
-export async function paymentAction(id: number, status: string) { return guarded(() => changePayment(id, status)); }
+export async function statusAction(id: number, status: string) { return guarded(async () => { await changeStatus(id, status); after(() => syncOrder(id)); }); }
+export async function paymentAction(id: number, status: string) { return guarded(async () => { await changePayment(id, status); after(() => syncOrder(id)); }); }
 
 export async function orderNotesAction(id: number, _: State, form: FormData) {
-  return guarded(async () => { await db.update(orders).set({ notes: String(form.get("notes") ?? "").trim().slice(0, 2000) }).where(eq(orders.id, id)); });
+  return guarded(async () => {
+    await db.update(orders).set({ notes: String(form.get("notes") ?? "").trim().slice(0, 2000) }).where(eq(orders.id, id));
+    after(() => syncOrder(id));
+  });
 }
 
 export async function deleteOrderAction(id: number): Promise<State> {
@@ -81,6 +88,8 @@ export async function saveCustomerAction(id: number | null, _: State, form: Form
     if (taken) throw new UserError("Another customer already uses this phone number.");
     if (id) await db.update(customers).set(input).where(eq(customers.id, id));
     else saved = (await db.insert(customers).values(input).returning({ id: customers.id }))[0].id;
+    const customerId = saved;
+    after(() => syncCustomer(customerId));
   });
   if (!state.error && !id) redirect(`/11/customers/${saved}`);
   return state;

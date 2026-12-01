@@ -6,12 +6,12 @@ import { createOrderAction, type State } from "../../../actions";
 import { Notice } from "../../../ui";
 
 type Option = { id: number; productId: number; product: string; color: string; size: string; stock: number; price: number };
-type Person = { name: string; phone: string; address: string };
+type Person = { name: string; phone: string; email: string; address: string };
 // Default charges. Staff can change them on each order.
 const fees = { dhaka: 70, outside: 130 };
 
 export function OrderForm({ options, customers }: { options: Option[]; customers: Person[] }) {
-  const [who, setWho] = useState({ name: "", phone: "", address: "" });
+  const [who, setWho] = useState({ name: "", phone: "", email: "", address: "" });
   const [area, setArea] = useState<keyof typeof areas>("dhaka");
   const [fee, setFee] = useState(String(fees.dhaka));
   const [discount, setDiscount] = useState("0");
@@ -48,7 +48,8 @@ export function OrderForm({ options, customers }: { options: Option[]; customers
           <label>Phone<input type="tel" required value={who.phone} onChange={e => setWho({ ...who, phone: e.target.value })} placeholder="01XXXXXXXXX"/></label>
           <label>Name<input required value={who.name} onChange={e => setWho({ ...who, name: e.target.value })}/></label>
         </div>
-        {match && (who.name !== match.name || who.address !== match.address) && <button type="button" className="ghost" onClick={() => setWho({ name: match.name, phone: match.phone, address: match.address })}>Use saved details for {match.name}</button>}
+        {match && (who.name !== match.name || who.address !== match.address || who.email !== match.email) && <button type="button" className="ghost" onClick={() => setWho({ name: match.name, phone: match.phone, email: match.email, address: match.address })}>Use saved details for {match.name}</button>}
+        <label>Email (for the order confirmation)<input type="email" value={who.email} onChange={e => setWho({ ...who, email: e.target.value })} placeholder="Optional"/></label>
         <label>Delivery address<textarea required rows={2} value={who.address} onChange={e => setWho({ ...who, address: e.target.value })}/></label>
       </section>
       <section className="card"><h2>Products</h2>
