@@ -25,6 +25,8 @@ export const orderInput = z.object({
   deliveryArea: z.enum(Object.keys(areas) as [keyof typeof areas]),
   paymentMethod: z.enum(Object.keys(paymentMethods) as [keyof typeof paymentMethods]),
   source: z.enum(Object.keys(sources) as [keyof typeof sources]),
+  paymentRef: text(40).default(""),
+  paymentFrom: text(20).default(""),
   deliveryFee: money,
   discount: money,
   notes: text(2000),
@@ -74,7 +76,7 @@ export async function createOrder(raw: unknown, options: CreateOptions = {}): Pr
     const [customer] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.phone, input.phone));
     const [order] = await tx.insert(orders).values({
       customerId: customer.id, shipName: input.name, shipPhone: input.phone, shipAddress: input.address, deliveryArea: input.deliveryArea,
-      paymentMethod: input.paymentMethod, source: input.source, deliveryFee: input.deliveryFee, discount: input.discount, notes: input.notes, subtotal, total,
+      paymentMethod: input.paymentMethod, paymentRef: input.paymentRef, paymentFrom: input.paymentFrom, source: input.source, deliveryFee: input.deliveryFee, discount: input.discount, notes: input.notes, subtotal, total,
     }).returning({ id: orders.id });
     await tx.insert(orderItems).values(lines.map(line => ({ ...line, orderId: order.id })));
     await tx.insert(orderEvents).values({ orderId: order.id, message: input.source === "website" ? "Order placed on the website" : "Order created" });

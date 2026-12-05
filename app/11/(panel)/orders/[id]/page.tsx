@@ -42,6 +42,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </section>
         <section className="card soon"><h2>Courier <span className="pill">Coming soon</span></h2><p className="muted">Booking with Steadfast or Pathao from here is on the way.</p><button className="button secondary wide" disabled>Send to courier</button></section>
         <section className="card"><h2>Payment</h2><p>{paymentMethods[order.paymentMethod as keyof typeof paymentMethods]} · <Status value={order.paymentStatus}/></p>
+          {order.paymentRef && <div className="pay-check"><p><span className="muted small">Transaction ID</span><br/><strong className="mono">{order.paymentRef}</strong></p>{order.paymentFrom && <p><span className="muted small">Sent from</span><br/><strong>{order.paymentFrom}</strong></p>}<p className="muted small">Open your {paymentMethods[order.paymentMethod as keyof typeof paymentMethods]} app, find this transaction, and check the amount is {taka(order.total)}. Then mark the order as paid.</p></div>}
           <div className="stack">{paymentStatuses.filter(s => s !== order.paymentStatus).map(s => <ActionButton key={`${order.paymentStatus}-${s}`} action={paymentAction.bind(null, id, s)} className="button secondary wide">Mark as {title(s).toLowerCase()}</ActionButton>)}</div>
         </section>
         <section className="card"><h2>Customer</h2>

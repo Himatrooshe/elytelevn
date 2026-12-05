@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { bundleDiscount } from "../../lib/bundles";
 import { cover, formatPrice, variantOf } from "./catalog";
 import { useCatalog } from "./catalog-context";
 import { BagIcon, CloseIcon, SearchIcon } from "./icons";
@@ -51,9 +52,11 @@ export function Header({ banner }: { banner: { enabled: boolean; items: string[]
 
 function Cart() {
   const { lines, setQuantity, cartOpen, setCartOpen } = useStore();
-  const { find } = useCatalog();
+  const { find, deals } = useCatalog();
   const rows = lines.map(line => { const product = find(line.slug)!; return { line, product, price: variantOf(product, line.color, line.size)!.price }; });
-  const total = rows.reduce((sum, r) => sum + r.price * r.line.quantity, 0);
+  const subtotal = rows.reduce((sum, r) => sum + r.price * r.line.quantity, 0);
+  const saving = bundleDiscount(deals, rows.map(r => ({ slug: r.line.slug, price: r.price, quantity: r.line.quantity })));
+  const total = subtotal - saving.total;
   const close = () => setCartOpen(false);
   return <>
     <div className={`overlay ${cartOpen ? "show" : ""}`} onClick={close}/>
@@ -66,7 +69,7 @@ function Cart() {
           <div><h3>{product.name}</h3><p>{line.color} / {line.size}</p><p>{formatPrice(price * line.quantity)}</p>
             <div className="line-actions"><Quantity value={line.quantity} onChange={value => setQuantity(line, Math.max(1, value))}/><button onClick={() => setQuantity(line, 0)}>Remove</button></div>
           </div></div>)}</div>
-        <div className="cart-footer"><div><span>Subtotal</span><strong>{formatPrice(total)}</strong></div><Link className="button wide" href="/checkout" onClick={close}>Check out · Cash on delivery</Link></div>
+        <div className="cart-footer">{saving.applied.map(a => <div key={a.title}><span>{a.title}{a.sets > 1 ? ` × ${a.sets}` : ""} bundle saving</span><strong>− {formatPrice(a.saving)}</strong></div>)}<div><span>Subtotal</span><strong>{formatPrice(total)}</strong></div><Link className="button wide" href="/checkout" onClick={close}>Check out</Link></div>
       </>}
     </aside>
   </>;

@@ -48,3 +48,6 @@ export const isVideo = (url: string) => /\.(mp4|webm)$/i.test(url.split("?")[0])
 export const videoUrl = (url: string) => url.startsWith("https://ik.imagekit.io/") ? `${url}?tr=orig-true` : url;
 
 export const imageUrl = (url: string, width: number) => url.startsWith("https://ik.imagekit.io/") ? `${url}?tr=w-${width}` : url;
+
+// Turns a page title into the last part of its web address.
+export const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "page";

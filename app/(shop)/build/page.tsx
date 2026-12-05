@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { getCatalog } from "../catalog-server";
+import { getLanding } from "../../../lib/landing";
 import { Bundle } from "../components";
 
-export const metadata: Metadata = { title: "Build your fit" };
+export async function generateMetadata(): Promise<Metadata> { return { title: (await getLanding()).build.title }; }
+
 export default async function BuildPage() {
-  const slugs = [...new Map((await getCatalog()).map(p => [p.category, p.slug])).values()].slice(0, 3);
-  return <main className="build-page"><section className="build-hero"><div><p className="eyebrow">Bundles</p><h1>Build your fit</h1><p>Pick a size for each piece and add the whole look at once.</p></div></section>{slugs.length > 0 && <Bundle slugs={slugs}/>}</main>;
+  const { build } = await getLanding();
+  return <main className="build-page">
+    <section className="build-hero"><div>{build.eyebrow && <p className="eyebrow">{build.eyebrow}</p>}<h1>{build.title}</h1>{build.text && <p>{build.text}</p>}</div></section>
+    {build.bundles.map((bundle, i) => <Bundle key={i} slugs={bundle.slugs} eyebrow={bundle.eyebrow} title={bundle.title} text={bundle.text} button={build.button}/>)}
+  </main>;
 }

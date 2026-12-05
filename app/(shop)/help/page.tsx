@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getLanding } from "../../../lib/landing";
 
 export const metadata: Metadata = { title: "Help", description: "Delivery, payment, privacy and terms for elyteelevn orders." };
 
 export default async function HelpPage() {
-  const { store } = await getLanding();
+  const { store, payments, policies } = await getLanding();
+  const payNow = [payments.bkash.enabled && payments.bkash.number && "bKash", payments.nagad.enabled && payments.nagad.number && "Nagad"].filter(Boolean).join(" or ");
   const business = store;
   const hasContact = Boolean(store.phone || store.email || store.instagram);
   return <main className="help"><h1>Help</h1>
-    <section id="delivery"><h2>Delivery &amp; payment</h2><p>We take cash on delivery: you pay when your order arrives. Delivery costs Tk {store.feeDhaka} inside Dhaka and Tk {store.feeOutside} outside Dhaka.{store.freeOver > 0 && ` Delivery is free on orders of Tk ${store.freeOver.toLocaleString("en-US")} or more.`}</p></section>
-    {business.returns && <section id="returns"><h2>Return &amp; exchange</h2><p>{business.returns}</p></section>}
+    <section id="delivery"><h2>Delivery &amp; payment</h2><p>{payNow ? `You can pay cash on delivery, or pay in advance with ${payNow}.` : "We take cash on delivery: you pay when your order arrives."} Delivery costs Tk {store.feeDhaka} inside Dhaka and Tk {store.feeOutside} outside Dhaka.{store.freeOver > 0 && ` Delivery is free on orders of Tk ${store.freeOver.toLocaleString("en-US")} or more.`}</p></section>
+    {policies.items.length > 0 && <section id="policies"><h2>Policies</h2>{policies.items.map(i => <p key={i.slug}><Link href={`/policies/${i.slug}`}>{i.title}</Link></p>)}</section>}
     {hasContact && <section id="contact"><h2>Contact</h2>
       {business.phone && <p>Phone: <a href={`tel:${business.phone}`}>{business.phone}</a></p>}
       {business.email && <p>Email: <a href={`mailto:${business.email}`}>{business.email}</a></p>}

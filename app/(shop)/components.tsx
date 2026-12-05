@@ -101,7 +101,7 @@ export function ShopClient() {
   </main>;
 }
 
-export function Bundle({ slugs, current }: { slugs: string[]; current?: string }) {
+export function Bundle({ slugs, current, eyebrow, title, text, button }: { slugs: string[]; current?: string; eyebrow?: string; title?: string; text?: string; button?: string }) {
   const { add } = useStore();
   const { find } = useCatalog();
   const items = slugs.flatMap(slug => { const p = find(slug); return p && inStock(p) ? [p] : []; });
@@ -114,12 +114,36 @@ export function Bundle({ slugs, current }: { slugs: string[]; current?: string }
   const total = chosen.reduce((sum, c) => sum + (variantOf(c.product, c.variant.color, c.variant.size)?.price ?? 0), 0);
   if (!items.length) return null;
   return <section className="bundle">
-    <div className="bundle-intro"><p className="eyebrow">Complete the fit</p><h2>{current ? "Wear it with" : "Build your fit"}</h2><p>Pick your sizes and add the full fit in one tap.</p></div>
+    <div className="bundle-intro">{(eyebrow ?? "Complete the fit") && <p className="eyebrow">{eyebrow ?? "Complete the fit"}</p>}<h2>{title ?? (current ? "Wear it with" : "Build your fit")}</h2>{(text ?? "Pick your sizes and add the full fit in one tap.") && <p>{text ?? "Pick your sizes and add the full fit in one tap."}</p>}</div>
     <div className="bundle-items">{items.map(p => <div key={p.slug}>
       <label className="card-media"><input type="checkbox" checked={!off.includes(p.slug)} onChange={() => setOff(list => list.includes(p.slug) ? list.filter(s => s !== p.slug) : [...list, p.slug])} aria-label={`Include ${p.name}`}/><Image src={cover(p)} alt={p.name} fill sizes="(max-width: 900px) 33vw, 15vw"/></label>
       <Link href={`/product/${p.slug}`}>{p.slug === current ? "This item · " : ""}{p.name}</Link>
       <select aria-label={`Color and size for ${p.name}`} value={picks[p.slug] ?? p.variants.indexOf(firstChoice(p))} onChange={e => setPicks(s => ({ ...s, [p.slug]: Number(e.target.value) }))}>{p.variants.map((v, i) => <option key={`${v.color}-${v.size}`} value={i} disabled={v.soldOut}>{v.color} / {v.size} · {formatPrice(v.price)}</option>)}</select>
     </div>)}</div>
-    <div className="bundle-total"><p><span>{chosen.length} items</span><strong>{formatPrice(total)}</strong></p><button className="button wide" disabled={!chosen.length} onClick={() => add(...chosen.map(c => ({ slug: c.product.slug, color: c.variant.color, size: c.variant.size })))}>Add selected to bag</button></div>
+    <div className="bundle-total"><p><span>{chosen.length} items</span><strong>{formatPrice(total)}</strong></p><button className="button wide" disabled={!chosen.length} onClick={() => add(...chosen.map(c => ({ slug: c.product.slug, color: c.variant.color, size: c.variant.size })))}>{button ?? "Add selected to bag"}</button></div>
   </section>;
+}
+
+// A ready-made set from the Bundles page. The customer picks a size for each piece and adds the whole set.
+export function DealCard({ title, text, slugs, price }: { title: string; text: string; slugs: string[]; price: number }) {
+  const { add } = useStore();
+  const { find } = useCatalog();
+  const items = slugs.flatMap(slug => { const p = find(slug); return p ? [p] : []; });
+  const [picks, setPicks] = useState<Record<string, number>>({});
+  const chosen = items.map(p => ({ product: p, variant: p.variants[picks[p.slug]] ?? firstChoice(p) }));
+  // A set with a missing or sold-out piece is not shown.
+  if (items.length < 2 || items.length !== slugs.length || items.some(p => !inStock(p))) return null;
+  const regular = chosen.reduce((sum, c) => sum + (variantOf(c.product, c.variant.color, c.variant.size)?.price ?? 0), 0);
+  const deal = price > 0 && price < regular;
+  const ready = chosen.every(c => canBuy(c.product, c.variant.color, c.variant.size));
+  return <article className="deal">
+    <div className="deal-photos">{items.map(p => <Link className="card-media" key={p.slug} href={`/product/${p.slug}`}><Image src={cover(p)} alt={p.name} fill sizes="(max-width: 900px) 33vw, 15vw"/></Link>)}</div>
+    <div className="deal-body">
+      <h2>{title}</h2>{text && <p className="muted">{text}</p>}
+      <div className="deal-picks">{chosen.map(c => <label key={c.product.slug}><span>{c.product.name}</span>
+        <select aria-label={`Color and size for ${c.product.name}`} value={picks[c.product.slug] ?? c.product.variants.indexOf(firstChoice(c.product))} onChange={e => setPicks(s => ({ ...s, [c.product.slug]: Number(e.target.value) }))}>{c.product.variants.map((v, i) => <option key={`${v.color}-${v.size}`} value={i} disabled={v.soldOut}>{v.color} / {v.size}</option>)}</select></label>)}</div>
+      <div className="deal-total"><p className="price"><span className="amt"><small>Tk</small>{(deal ? price : regular).toLocaleString("en-US")}</span>{deal && <s>{formatPrice(regular)}</s>}</p>{deal && <span className="badge-save">Save {formatPrice(regular - price)}</span>}</div>
+      <button className="button wide" disabled={!ready} onClick={() => add(...chosen.map(c => ({ slug: c.product.slug, color: c.variant.color, size: c.variant.size })))}>Add the set to bag</button>
+    </div>
+  </article>;
 }

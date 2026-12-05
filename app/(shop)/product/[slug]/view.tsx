@@ -59,7 +59,7 @@ export function ProductView({ product }: { product: Product }) {
         </table></div></div>}
         <div ref={buy}>
           <div className="buy-row"><Quantity value={quantity} onChange={setQuantity}/><button className="button" disabled={!available} onClick={addToCart}>Add to cart</button></div>
-          <button className="button outline wide" disabled={!available} onClick={buyNow}>Buy now · Cash on delivery</button>
+          <button className="button outline wide" disabled={!available} onClick={buyNow}>Buy now</button>
         </div>
         <details open><summary>Details &amp; fabric</summary><p>{product.description}</p>{product.fabric && <p>Fabric: {product.fabric}</p>}</details>
         {product.fitNotes && <details><summary>Size &amp; fit</summary><p>{product.fitNotes}</p></details>}

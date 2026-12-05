@@ -3,7 +3,10 @@ import { requireAdmin } from "../../../../lib/session";
 import { defaults, getLanding, type Landing } from "../../../../lib/landing";
 import { one, type Search as Params } from "../../../../lib/query";
 import { Heading } from "../../parts";
-import { FoundersForm, SectionForm, type Field } from "./form";
+import { desc, eq, isNotNull, and } from "drizzle-orm";
+import { db } from "../../../../db";
+import { products } from "../../../../db/schema";
+import { FoundersForm, SectionForm, WeightsForm, type Field } from "./form";
 
 export const metadata = { title: "Landing page" };
 
@@ -23,7 +26,7 @@ const sections: { id: keyof Landing; label: string; about: string; fields: Field
     { name: "eyebrow", label: "Small text", kind: "text" }, { name: "title", label: "Title", kind: "text" }, { name: "linkLabel", label: "Link text", kind: "text" }
   ] },
   { id: "types", label: "Shop by type", about: "Photo tiles for each product category.", fields: [{ name: "eyebrow", label: "Small text", kind: "text" }, { name: "title", label: "Title", kind: "text" }] },
-  { id: "weights", label: "Fabric weight", about: "The list of fabrics from heaviest to lightest. It appears when at least two products have a GSM.", fields: [
+  { id: "weights", label: "Fabric weight", about: "The Fabric section on the home page: its text and the GSM list.", fields: [
     { name: "eyebrow", label: "Small text", kind: "text" }, { name: "title", label: "Title", kind: "text" }, { name: "text", label: "Explanation", kind: "area" },
   ] },
   { id: "lookbook", label: "Lookbook", about: "The photo wall. It appears when there are at least 4 different photos.", fields: [
@@ -34,6 +37,11 @@ const sections: { id: keyof Landing; label: string; about: string; fields: Field
   { id: "footer", label: "Footer", about: "The text beside the logo at the bottom of every page.", fields: [{ name: "eyebrow", label: "Small text", kind: "text" }, { name: "tagline", label: "Sentence", kind: "text" }] },
 ];
 
+async function weightProducts() {
+  const rows = await db.select({ name: products.name, fabric: products.fabric, gsm: products.gsm }).from(products).where(and(eq(products.status, "active"), isNotNull(products.gsm))).orderBy(desc(products.gsm)).limit(10);
+  return rows.map(r => ({ name: r.name, fabric: r.fabric, gsm: r.gsm! }));
+}
+
 export default async function LandingPage({ searchParams }: { searchParams: Params }) {
   await requireAdmin();
   const wanted = one((await searchParams).section);
@@ -43,6 +51,6 @@ export default async function LandingPage({ searchParams }: { searchParams: Para
     <Heading name="Landing page"><Link className="button secondary" href="/" target="_blank">View website</Link></Heading>
     <div className="tabs">{sections.map(s => <Link key={s.id} href={`?section=${s.id}`} aria-current={s.id === current.id ? "page" : undefined}>{s.label}</Link>)}</div>
     <p className="muted">{current.about} Only the text and photos change; the design stays the same. Changes appear as soon as you save.</p>
-    {current.id === "founders" ? <FoundersForm initial={landing.founders}/> : <SectionForm key={current.id} section={current.id} fields={current.fields} initial={landing[current.id] as Record<string, unknown>} fallback={defaults[current.id] as Record<string, unknown>}/>}
+    {current.id === "founders" ? <FoundersForm initial={landing.founders}/> : current.id === "weights" ? <WeightsForm initial={landing.weights} fromProducts={await weightProducts()}/> : <SectionForm key={current.id} section={current.id} fields={current.fields} initial={landing[current.id] as Record<string, unknown>} fallback={defaults[current.id] as Record<string, unknown>}/>}
   </>;
 }

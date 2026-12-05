@@ -8,7 +8,10 @@ import { Lookbook, ProductCard } from "./components";
 export default async function Home() {
   const [products, landing] = await Promise.all([getCatalog(), getLanding()]);
   const { hero, collection, types, weights, lookbook } = landing;
-  const weighed = products.filter(p => p.gsm).sort((a, b) => b.gsm! - a.gsm!).slice(0, weights.count);
+  const automatic = products.filter(p => p.gsm).sort((a, b) => b.gsm! - a.gsm!).slice(0, weights.count).map(p => ({ name: p.name, fabric: p.fabric, gsm: p.gsm!, slug: p.slug }));
+  // Rows typed in the admin replace the automatic list. A row that matches a product name links to that product.
+  const weighed = weights.items.length ? weights.items.map(i => ({ ...i, slug: products.find(p => p.name.toLowerCase() === i.name.toLowerCase())?.slug })) : automatic;
+  const heaviest = Math.max(...weighed.map(w => w.gsm), 1);
   const categories = [...new Set(products.map(p => p.category))].sort().map(name => {
     const items = products.filter(p => p.category === name);
     return { name, count: items.length, image: cover(items.find(p => p.images.length) ?? items[0]) };
@@ -34,12 +37,12 @@ export default async function Home() {
         <span><strong>{c.name}</strong><small>{c.count} {c.count === 1 ? "product" : "products"}</small></span>
       </Link>)}</div>
     </section>,
-    weights: weights.enabled && weighed.length > 1 && <section className="weights" key="weights">
+    weights: weights.enabled && (weights.items.length > 0 || weighed.length > 1) && <section className="weights" key="weights">
       <div>{weights.eyebrow && <p className="eyebrow">{weights.eyebrow}</p>}<h2>{weights.title}</h2>{weights.text && <p>{weights.text}</p>}</div>
-      <ol>{weighed.map(p => <li key={p.slug}><Link href={`/product/${p.slug}`}>
-        <span>{p.name}<small>{p.fabric}</small></span><strong>{p.gsm}<small> GSM</small></strong>
-        <i style={{ width: `${(p.gsm! / weighed[0].gsm!) * 100}%` }}/>
-      </Link></li>)}</ol>
+      <ol>{weighed.map(w => <li key={w.name}>{(w.slug ? (kids: React.ReactNode) => <Link href={`/product/${w.slug}`}>{kids}</Link> : (kids: React.ReactNode) => <div className="weight-row">{kids}</div>)(<>
+        <span>{w.name}{w.fabric && <small>{w.fabric}</small>}</span><strong>{w.gsm}<small> GSM</small></strong>
+        <i style={{ width: `${(w.gsm / heaviest) * 100}%` }}/>
+      </>)}</li>)}</ol>
     </section>,
     lookbook: lookbook.enabled && <Lookbook key="lookbook" title={lookbook.eyebrow} text={lookbook.text} first={lookbook.first}/>,
   };

@@ -94,6 +94,8 @@ export const orders = pgTable("orders", {
   status: text("status").$type<import("../lib/shared").OrderStatus>().notNull().default("pending"),
   paymentStatus: text("payment_status").$type<import("../lib/shared").PaymentStatus>().notNull().default("unpaid"),
   paymentMethod: text("payment_method").notNull().default("cod"),
+  paymentRef: text("payment_ref").notNull().default(""), // transaction ID the customer sent for a bKash or Nagad payment
+  paymentFrom: text("payment_from").notNull().default(""), // the number the money was sent from
   source: text("source").notNull().default("instagram"),
   shipName: text("ship_name").notNull(),
   shipPhone: text("ship_phone").notNull(),

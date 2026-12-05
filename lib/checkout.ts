@@ -5,6 +5,7 @@ import { loginAttempts, orders, productColors, products, variants } from "../db/
 import { UserError } from "./errors";
 import { allow } from "./limit";
 import { createOrder } from "./orders";
+import { bundleDiscount } from "./bundles";
 import { getLanding } from "./landing";
 import { areas, feeFor, normalizePhone, orderNumber } from "./shared";
 
@@ -16,17 +17,20 @@ export const checkoutInput = z.object({
   address: z.string().trim().min(10, "Enter your full delivery address.").max(500),
   deliveryArea: z.enum(Object.keys(areas) as [keyof typeof areas], "Choose a delivery area."),
   notes: z.string().trim().max(500),
-  items: z.array(z.object({ slug: z.string().max(200), color: z.string().max(40), size: z.string().max(20), quantity: z.number().int().min(1).max(10, "You can order up to 10 of each item.") })).min(1, "Your cart is empty.").max(20),
+  paymentMethod: z.enum(["cod", "bkash", "nagad"], "Choose how you want to pay.").default("cod"),
+  paymentFrom: z.string().trim().max(20).default(""),
+  paymentRef: z.string().trim().max(40).default(""),
+  items: z.array(z.object({ slug: z.string().max(200), color: z.string().max(40), size: z.string().max(20), quantity: z.number().int().min(1).max(100) })).min(1, "Your cart is empty.").max(20),
   expectedTotal: z.number().int(),
   requestId: z.uuid(),
 });
 export type CheckoutInput = z.input<typeof checkoutInput>;
-export type Placed = { id: number; number: string; total: number; email: string; repeat: boolean };
+export type Placed = { id: number; number: string; total: number; email: string; repeat: boolean; method: "cod" | "bkash" | "nagad" };
 
 async function placed(id: number, email: string, repeat: boolean): Promise<Placed> {
-  const [order] = await db.select({ total: orders.total }).from(orders).where(eq(orders.id, id));
+  const [order] = await db.select({ total: orders.total, method: orders.paymentMethod }).from(orders).where(eq(orders.id, id));
   if (!order) throw new UserError("This order could not be found. Please contact us.");
-  return { id, number: orderNumber(id), total: order.total, email, repeat };
+  return { id, number: orderNumber(id), total: order.total, email, repeat, method: order.method as Placed["method"] };
 }
 
 export async function placeCodOrder(raw: unknown, ip: string): Promise<Placed> {
@@ -48,14 +52,26 @@ export async function placeCodOrder(raw: unknown, ip: string): Promise<Placed> {
     if (!match) throw new UserError("An item in your cart is no longer available. Reload the page and check your cart.");
     return { variantId: match.id, quantity: item.quantity, price: match.price };
   });
-  const { store } = await getLanding();
-  const deliveryFee = feeFor(store, input.deliveryArea, items.reduce((sum, i) => sum + i.price * i.quantity, 0));
+  const { store, bundles, payments } = await getLanding();
+  if (input.items.some(i => i.quantity > store.maxPerItem)) throw new UserError(`You can order up to ${store.maxPerItem} of each item.`);
+  // Paying in advance: the method must be switched on, and the customer must give the number and transaction ID they paid with.
+  if (input.paymentMethod !== "cod") {
+    if (!payments[input.paymentMethod].enabled) throw new UserError("That payment method is not available right now.");
+    if (!/^01[3-9]\d{8}$/.test(normalizePhone(input.paymentFrom))) throw new UserError("Enter the number you sent the money from, like 01712345678.");
+    if (!/^[A-Za-z0-9]{6,20}$/.test(input.paymentRef)) throw new UserError("Enter the transaction ID from your payment message. It has 6 to 20 letters and numbers.");
+    const used = await db.select({ id: orders.id }).from(orders).where(and(eq(orders.paymentMethod, input.paymentMethod), sql`upper(${orders.paymentRef}) = ${input.paymentRef.toUpperCase()}`)).limit(1);
+    if (used.length) throw new UserError("That transaction ID was already used for another order. Check it and try again, or contact us.");
+  }
+  // Bundle prices are worked out here from the database, never trusted from the browser.
+  const slugOf = (variantId: number) => found.find(v => v.id === variantId)!.slug;
+  const saving = bundleDiscount(bundles.items.map(b => ({ title: b.title, slugs: b.slugs, price: b.price })), items.map(i => ({ slug: slugOf(i.variantId), price: i.price, quantity: i.quantity })));
+  const deliveryFee = feeFor(store, input.deliveryArea, items.reduce((sum, i) => sum + i.price * i.quantity, 0) - saving.total);
 
   let id: number;
   try {
     id = await createOrder({
       name: input.name, phone: input.phone, email: input.email, address: input.address, deliveryArea: input.deliveryArea, notes: input.notes, items: items.map(({ variantId, quantity }) => ({ variantId, quantity })),
-      paymentMethod: "cod", source: "website", deliveryFee, discount: 0,
+      paymentMethod: input.paymentMethod, paymentFrom: input.paymentMethod === "cod" ? "" : normalizePhone(input.paymentFrom), paymentRef: input.paymentMethod === "cod" ? "" : input.paymentRef.toUpperCase(), source: "website", deliveryFee, discount: saving.total,
     }, { expectedTotal: input.expectedTotal, keepSavedEmail: true, claim: key });
   } catch (error) {
     // Two identical requests at the same moment: the second one finds the first one's order.

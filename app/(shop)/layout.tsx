@@ -31,11 +31,11 @@ export default async function ShopLayout({ children }: Readonly<{ children: Reac
   // A video saved here replaces the drawn smoke background.
   const video = existsSync(path.join(process.cwd(), "public", "videos", "background.mp4")) ? "/videos/background.mp4" : null;
   const columns: [string, [string, string][]][] = [
-    ["Shop", [["Shop all", "/shop"], ["Latest drops", "/shop?category=Latest"], ["Bundles", "/build"], ["Offers", "/shop?category=Offers"]]],
-    ["Help", [["Delivery & payment", "/help#delivery"], ...(business.returns ? [["Return & exchange", "/help#returns"] as [string, string]] : []), ...(hasContact ? [["Contact", "/help#contact"] as [string, string]] : [])]],
+    ["Shop", [["Shop all", "/shop"], ["Latest drops", "/shop?category=Latest"], ["Bundles", "/bundles"], ["Offers", "/shop?category=Offers"]]],
+    ["Help", [["Delivery & payment", "/help#delivery"], ...landing.policies.items.map(i => [i.title, `/policies/${i.slug}`] as [string, string]), ...(hasContact ? [["Contact", "/help#contact"] as [string, string]] : [])]],
     ["elyteelevn", [["Our story", "/about"], ...(landing.founders.people.length ? [["Our founders", "/founders"] as [string, string]] : []), ["Privacy policy", "/help#privacy"], ["Terms of service", "/help#terms"]]],
   ];
-  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head><body className={`${font.className} ${priceFont.variable}`}><Background video={video}/><CatalogProvider products={products}><StoreProvider><Header banner={landing.announcement}/>{children}
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head><body className={`${font.className} ${priceFont.variable}`}><Background video={video}/><CatalogProvider products={products} deals={landing.bundles.items.filter(b => b.price > 0).map(b => ({ title: b.title, slugs: b.slugs, price: b.price }))}><StoreProvider><Header banner={landing.announcement}/>{children}
     <footer className="footer">
       <div className="footer-brand"><p className="footer-logo"><Image src="/images/logo-wordmark.png" alt="Elyte Elevn" width={1072} height={213} sizes="(max-width: 900px) 92vw, 420px"/></p>{landing.footer.eyebrow && <p className="eyebrow">{landing.footer.eyebrow}</p>}{landing.footer.tagline && <p>{landing.footer.tagline}</p>}</div>
       {columns.map(([title, links]) => <nav key={title} aria-label={title}><p className="eyebrow">{title}</p>{links.map(([label, href]) => <Link key={label} href={href}>{label}</Link>)}</nav>)}

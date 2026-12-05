@@ -42,7 +42,8 @@ export async function syncOrder(id: number, { email = false, to = "" } = {}): Pr
     customer,
     order: {
       number: orderNumber(order.id), createdAt: order.createdAt, status: title(order.status), paymentStatus: title(order.paymentStatus),
-      paymentMethod: paymentMethods[order.paymentMethod as keyof typeof paymentMethods] ?? order.paymentMethod,
+      // The transaction ID goes in the same text, so the existing sheet columns and emails need no change.
+      paymentMethod: (paymentMethods[order.paymentMethod as keyof typeof paymentMethods] ?? order.paymentMethod) + (order.paymentRef ? ` (TrxID ${order.paymentRef}, from ${order.paymentFrom})` : ""),
       source: sources[order.source as keyof typeof sources] ?? order.source, area: areas[order.deliveryArea as keyof typeof areas] ?? order.deliveryArea,
       name: order.shipName, phone: order.shipPhone, address: order.shipAddress, email: address, notes: order.notes,
       subtotal: order.subtotal, deliveryFee: order.deliveryFee, discount: order.discount, total: order.total,

@@ -9,10 +9,13 @@ const fields: Field[] = [
   { name: "feeDhaka", label: "Delivery charge inside Dhaka (Tk)", kind: "number", min: 0, max: 5000 },
   { name: "feeOutside", label: "Delivery charge outside Dhaka (Tk)", kind: "number", min: 0, max: 5000 },
   { name: "freeOver", label: "Free delivery on orders of (Tk)", kind: "number", min: 0, max: 1000000, hint: "Orders at or above this amount get free delivery. Use 0 to turn it off." },
+  { name: "maxPerItem", label: "Most pieces of one item per order", kind: "number", min: 1, max: 100, hint: "Customers can't order more than this many of the same size and colour in one order." },
+  { name: "shopName", label: "Shop name used in your policies", kind: "text", hint: "Replaces {{shop}} in the policy pages." },
+  { name: "country", label: "Country used in your policies", kind: "text", hint: "Replaces {{country}} in the policy pages." },
+  { name: "reportDays", label: "Days to report a problem after delivery", kind: "number", min: 1, max: 365, hint: "Replaces {{days}} in the policy pages." },
   { name: "phone", label: "Shop phone number", kind: "text", hint: "Shown on the Help page. Leave empty to hide it." },
   { name: "email", label: "Shop email", kind: "text", hint: "Shown on the Help page. Leave empty to hide it." },
   { name: "instagram", label: "Instagram link", kind: "text", hint: "For example https://www.instagram.com/yourshop/ . Leave empty to hide it." },
-  { name: "returns", label: "Return and exchange rules", kind: "area", hint: "Write the rules in your own words. Leave empty to hide the section and its footer link." },
 ];
 
 export default async function Settings() {
