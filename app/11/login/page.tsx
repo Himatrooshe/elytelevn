@@ -4,7 +4,7 @@ import { login } from "../actions";
 import { ActionForm, Submit } from "../ui";
 
 export default async function LoginPage() {
-  if (await getAdmin()) redirect("/11/orders");
+  if (await getAdmin()) redirect("/11");
   return <main className="center-page"><ActionForm action={login} className="card login">
     <p className="brand">ELYTE ELEVN</p><h1>Sign in</h1>
     <label>Username<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus/></label>

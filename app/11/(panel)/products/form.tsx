@@ -4,39 +4,16 @@
 import { useEffect, useState, useTransition } from "react";
 import type { SizeChart } from "../../../../db/schema";
 import type { Draft } from "./draft";
-import { imageKitFree, imageUrl, isVideo, productLabels, productStatuses, title, videoUrl } from "../../../../lib/shared";
+import { imageKitFree, imageUrl, isVideo, productStatuses, title, videoUrl } from "../../../../lib/shared";
 import { saveProductAction, type State } from "../../actions";
 import { Notice } from "../../ui";
+import { reply, shrink, sendToServer } from "../../upload-client";
 
 type Variant = Draft["variants"][string];
 const presets = ["XS", "S", "M", "L", "XL", "XXL", "28", "30", "32", "34", "36", "Free size"];
 const emptyVariant: Variant = { stock: "0", loadedStock: null, sku: "", price: "" };
 const number = (value: string) => value.trim() === "" ? null : Number(value);
 const newKey = () => `new-${Math.random().toString(36).slice(2)}`;
-
-// Phone photos are shrunk in the browser so uploads stay fast and within free limits.
-async function shrink(file: File) {
-  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(`${file.name}: this file can't be read. Use a JPG, PNG or WebP photo.`); });
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff"; context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not process the photo.")), "image/jpeg", 0.85));
-}
-
-async function reply(response: Response) {
-  const result = await response.json().catch(() => ({ error: "Upload failed. Please try again." }));
-  if (!response.ok) throw new Error(result.error ?? result.message ?? "Upload failed. Please try again.");
-  return result;
-}
-
-async function sendToServer(file: Blob, name: string): Promise<{ uploadId: number; url: string }> {
-  const body = new FormData();
-  body.set("file", file, name);
-  return reply(await fetch("/11/api/upload", { method: "POST", body }));
-}
 
 async function sendToImageKit(file: File): Promise<{ uploadId: number; url: string }> {
   const permit = await reply(await fetch("/11/api/upload/direct"));
@@ -50,7 +27,7 @@ async function sendToImageKit(file: File): Promise<{ uploadId: number; url: stri
   return reply(await fetch("/11/api/upload/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileId: uploaded.fileId }) }));
 }
 
-export function ProductForm({ id, initial, categories, videoMb, direct }: { id: number | null; initial: Draft; categories: string[]; videoMb: number; direct: boolean }) {
+export function ProductForm({ id, initial, categories, labels, videoMb, direct }: { id: number | null; initial: Draft; categories: string[]; labels: string[]; videoMb: number; direct: boolean }) {
   const [draft, setDraft] = useState(initial);
   const [size, setSize] = useState("");
   const [state, setState] = useState<State>({});
@@ -169,7 +146,7 @@ export function ProductForm({ id, initial, categories, videoMb, direct }: { id: 
       <section className="card"><h2>Photos and videos</h2>
         <ul className="photos">{draft.images.map((image, i) => <li key={image.uploadId}>
           {isVideo(image.url) ? <video src={videoUrl(image.url)} aria-label={`Product video ${i + 1}`} controls muted playsInline preload="metadata"/> : <img src={imageUrl(image.url, 400)} alt={`Product photo ${i + 1}`}/>}
-          <select value={image.colorKey ?? ""} aria-label="Color shown in this file" onChange={e => change({ images: draft.images.map(x => x.uploadId === image.uploadId ? { ...x, colorKey: e.target.value || null } : x) })}><option value="">All colors</option>{draft.colors.map(c => <option key={c.key} value={c.key}>{c.name || "New color"}</option>)}</select>
+          {draft.colors.length > 1 && <select value={image.colorKey ?? ""} aria-label="Color shown in this file" onChange={e => change({ images: draft.images.map(x => x.uploadId === image.uploadId ? { ...x, colorKey: e.target.value || null } : x) })}><option value="">All colors</option>{draft.colors.map(c => <option key={c.key} value={c.key}>{c.name || "New color"}</option>)}</select>}
           <div>{isVideo(image.url) ? <span className="muted small">Video</span> : image.uploadId === coverId ? <span className="muted small">Cover</span> : <button type="button" className="ghost" onClick={() => makeCover(image.uploadId)}>Make cover</button>}<button type="button" className="ghost danger-text" onClick={() => change({ images: draft.images.filter(x => x.uploadId !== image.uploadId) })}>Remove</button></div>
         </li>)}</ul>
         <label className="upload">{uploading ? "Uploading…" : "+ Upload photos or videos"}<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple disabled={uploading} onChange={e => { if (e.target.files?.length) void upload(e.target.files, draft.colors.length === 1 ? draft.colors[0].key : null); e.target.value = ""; }}/></label>
@@ -177,7 +154,7 @@ export function ProductForm({ id, initial, categories, videoMb, direct }: { id: 
         <p className="muted small">ImageKit free plan: {imageKitFree.photoMb} MB per photo, {imageKitFree.videoMb} MB per video, {imageKitFree.storageGb} GB storage, {imageKitFree.bandwidthGb} GB bandwidth and {imageKitFree.videoUnits} video processing units a month.</p>
         {!direct && <p className="muted small">To upload videos up to {imageKitFree.videoMb} MB, add IMAGEKIT_PUBLIC_KEY to the hosting settings.</p>}
       </section>
-      <section className="card"><h2>Labels</h2><div className="chips">{productLabels.map(l => <button type="button" key={l} aria-pressed={draft.labels.includes(l)} onClick={() => change({ labels: draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l] })}>{l}</button>)}</div></section>
+      <section className="card"><h2>Labels</h2>{!labels.length && <p className="muted small">No labels yet. Add some in the Labels tab.</p>}<div className="chips">{labels.map(l => <button type="button" key={l} aria-pressed={draft.labels.includes(l)} onClick={() => change({ labels: draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l] })}>{l}</button>)}</div></section>
     </div>
   </form>;
 }

@@ -31,7 +31,7 @@ export default async function Orders({ searchParams }: { searchParams: Params })
   const all = counts.reduce((total, c) => total + c.n, 0);
 
   return <>
-    <Heading name="Orders"><Link className="button" href="/11/orders/new">+ New order</Link></Heading>
+    <Heading name="Orders"><a className="button secondary" href="/11/export/orders" download>Export CSV</a><Link className="button" href="/11/orders/new">+ New order</Link></Heading>
     <div className="stats">
       <div><span>New today</span><strong>{todays.n}</strong></div>
       <div><span>Waiting to confirm</span><strong>{countOf("pending")}</strong></div>

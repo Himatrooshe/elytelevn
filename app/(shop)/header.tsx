@@ -11,9 +11,7 @@ import { Menu } from "./menu";
 import { useStore } from "./providers";
 import { ThemeToggle } from "./theme";
 
-const updates = ["Latest drop is live", "Sweatpants, sweatshirts and hoodies", "Roomy shapes for everyday wear"];
-
-export function Header() {
+export function Header({ banner }: { banner: { enabled: boolean; items: string[]; seconds: number; pauseOnHover: boolean } }) {
   const pathname = usePathname();
   const router = useRouter();
   const { lines, setCartOpen } = useStore();
@@ -38,7 +36,7 @@ export function Header() {
   const solid = pathname !== "/" || scrolled;
 
   return <>
-    <div className="ticker" aria-label="Store announcements"><div className="ticker-track">{[0, 1].map(copy => <div key={copy} aria-hidden={copy === 1}>{updates.map(item => <span key={item}>{item}<b>+</b></span>)}</div>)}</div></div>
+    {banner.enabled && banner.items.length > 0 && <div className={`ticker ${banner.pauseOnHover ? "pausable" : ""}`} style={{ "--ticker-time": `${banner.seconds}s` } as React.CSSProperties} aria-label="Store announcements"><div className="ticker-track">{[0, 1].map(copy => <div key={copy} aria-hidden={copy === 1}>{banner.items.map(item => <span key={item}>{item}<b>+</b></span>)}</div>)}</div></div>}
     <header className={`header ${solid ? "solid" : ""} ${pathname === "/" ? "on-home" : ""}`}>
       <div className="header-row">
         <button className={`burger ${menu ? "open" : ""}`} onClick={() => setMenu(true)} aria-label="Open menu" aria-expanded={menu}><i aria-hidden="true"/><span>Menu</span></button>

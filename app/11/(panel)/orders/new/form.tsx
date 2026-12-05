@@ -1,24 +1,26 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { areas, deliveryFees as fees, normalizePhone, paymentMethods, sources, taka } from "../../../../../lib/shared";
-import { createOrderAction, type State } from "../../../actions";
+import { areas, feeFor, type Fees, normalizePhone, paymentMethods, sources, taka } from "../../../../../lib/shared";
+import { createOrderAction, editOrderAction, type State } from "../../../actions";
 import { Notice } from "../../../ui";
 
 type Option = { id: number; productId: number; product: string; color: string; size: string; stock: number; price: number };
 type Person = { name: string; phone: string; email: string; address: string };
 
-export function OrderForm({ options, customers }: { options: Option[]; customers: Person[] }) {
-  const [who, setWho] = useState({ name: "", phone: "", email: "", address: "" });
-  const [area, setArea] = useState<keyof typeof areas>("dhaka");
-  const [fee, setFee] = useState<string>(String(fees.dhaka));
-  const [discount, setDiscount] = useState("0");
-  const [method, setMethod] = useState("cod");
-  const [source, setSource] = useState("instagram");
-  const [notes, setNotes] = useState("");
+export type EditStart = { id: number; name: string; phone: string; address: string; area: keyof typeof areas; fee: number; discount: number; method: string; source: string; notes: string; items: { variantId: number; quantity: number }[] };
+
+export function OrderForm({ options, customers, edit, fees }: { options: Option[]; customers: Person[]; edit?: EditStart; fees: Fees }) {
+  const [who, setWho] = useState({ name: edit?.name ?? "", phone: edit?.phone ?? "", email: "", address: edit?.address ?? "" });
+  const [area, setArea] = useState<keyof typeof areas>(edit?.area ?? "dhaka");
+  const [fee, setFee] = useState<string>(String(edit?.fee ?? fees.feeDhaka));
+  const [discount, setDiscount] = useState(String(edit?.discount ?? 0));
+  const [method, setMethod] = useState(edit?.method ?? "cod");
+  const [source, setSource] = useState(edit?.source ?? "instagram");
+  const [notes, setNotes] = useState(edit?.notes ?? "");
   const [productId, setProductId] = useState("");
   const [variantId, setVariantId] = useState("");
-  const [items, setItems] = useState<{ variantId: number; quantity: number }[]>([]);
+  const [items, setItems] = useState<{ variantId: number; quantity: number }[]>(edit?.items ?? []);
   const [state, setState] = useState<State>({});
   const [pending, start] = useTransition();
 
@@ -36,7 +38,10 @@ export function OrderForm({ options, customers }: { options: Option[]; customers
   };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    start(async () => setState(await createOrderAction({ ...who, deliveryArea: area, deliveryFee: Number(fee || 0), discount: Number(discount || 0), paymentMethod: method, source, notes, items })));
+    {
+    const input = { ...who, deliveryArea: area, deliveryFee: Number(fee || 0), discount: Number(discount || 0), paymentMethod: method, source, notes, items };
+    start(async () => setState(await (edit ? editOrderAction(edit.id, input) : createOrderAction(input))));
+  }
   };
 
   return <form onSubmit={submit} className="columns">
@@ -46,8 +51,8 @@ export function OrderForm({ options, customers }: { options: Option[]; customers
           <label>Phone<input type="tel" required value={who.phone} onChange={e => setWho({ ...who, phone: e.target.value })} placeholder="01XXXXXXXXX"/></label>
           <label>Name<input required value={who.name} onChange={e => setWho({ ...who, name: e.target.value })}/></label>
         </div>
-        {match && (who.name !== match.name || who.address !== match.address || who.email !== match.email) && <button type="button" className="ghost" onClick={() => setWho({ name: match.name, phone: match.phone, email: match.email, address: match.address })}>Use saved details for {match.name}</button>}
-        <label>Email (for the order confirmation)<input type="email" value={who.email} onChange={e => setWho({ ...who, email: e.target.value })} placeholder="Optional"/></label>
+        {!edit && match && (who.name !== match.name || who.address !== match.address || who.email !== match.email) && <button type="button" className="ghost" onClick={() => setWho({ name: match.name, phone: match.phone, email: match.email, address: match.address })}>Use saved details for {match.name}</button>}
+        {!edit && <label>Email (for the order confirmation)<input type="email" value={who.email} onChange={e => setWho({ ...who, email: e.target.value })} placeholder="Optional"/></label>}
         <label>Delivery address<textarea required rows={2} value={who.address} onChange={e => setWho({ ...who, address: e.target.value })}/></label>
       </section>
       <section className="card"><h2>Products</h2>
@@ -66,7 +71,7 @@ export function OrderForm({ options, customers }: { options: Option[]; customers
     </div>
     <div>
       <section className="card"><h2>Delivery and payment</h2>
-        <label>Delivery area<select value={area} onChange={e => { const next = e.target.value as keyof typeof areas; setArea(next); setFee(String(fees[next])); }}>{Object.entries(areas).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Delivery area<select value={area} onChange={e => { const next = e.target.value as keyof typeof areas; setArea(next); setFee(String(feeFor({ ...fees, freeOver: 0 }, next, 0))); }}>{Object.entries(areas).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <div className="fields">
           <label>Delivery charge (Tk)<input type="number" min="0" step="1" value={fee} onChange={e => setFee(e.target.value)}/></label>
           <label>Discount (Tk)<input type="number" min="0" step="1" value={discount} onChange={e => setDiscount(e.target.value)}/></label>
@@ -76,7 +81,7 @@ export function OrderForm({ options, customers }: { options: Option[]; customers
         <label>Notes<textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)}/></label>
         <dl className="totals"><dt>Subtotal</dt><dd>{taka(subtotal)}</dd><dt>Delivery</dt><dd>{taka(Number(fee || 0))}</dd><dt>Discount</dt><dd>− {taka(Number(discount || 0))}</dd><dt className="grand">Total</dt><dd className="grand">{taka(total)}</dd></dl>
         <Notice state={state}/>
-        <button className="button wide" disabled={pending || !items.length || items.some(i => !i.quantity)}>{pending ? "Creating…" : "Create order"}</button>
+        <button className="button wide" disabled={pending || !items.length || items.some(i => !i.quantity)}>{pending ? "Saving…" : edit ? "Save changes" : "Create order"}</button>
       </section>
     </div>
   </form>;

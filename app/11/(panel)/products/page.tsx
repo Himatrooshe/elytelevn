@@ -27,7 +27,7 @@ export default async function Products({ searchParams }: { searchParams: Params 
     db.select({ productId: productImages.productId, url: uploads.url }).from(productImages).innerJoin(uploads, eq(productImages.uploadId, uploads.id)).where(inArray(productImages.productId, ids)).orderBy(productImages.position),
   ]) : [[], []];
   return <>
-    <Heading name="Products"><Link className="button" href="/11/products/new">+ Add product</Link></Heading>
+    <Heading name="Products"><a className="button secondary" href="/11/export/products" download>Export CSV</a><Link className="button" href="/11/products/new">+ Add product</Link></Heading>
     <div className="tabs">{([undefined, ...productStatuses] as const).map(s => <Link key={s ?? "all"} href={s ? `?status=${s}` : "?"} aria-current={!low && status === s ? "page" : undefined}>{s ? title(s) : "All"}</Link>)}<Link href="?low=1" aria-current={low ? "page" : undefined}>Low stock</Link></div>
     <Search query={q} placeholder="Search product or category" hidden={{ status: status ?? "", low: low ? "1" : "" }}/>
     {!list.length ? <div className="empty">No products found.</div> : <table className="table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead><tbody>

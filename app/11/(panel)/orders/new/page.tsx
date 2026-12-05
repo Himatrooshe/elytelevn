@@ -1,3 +1,4 @@
+import { getLanding } from "../../../../../lib/landing";
 import { requireAdmin } from "../../../../../lib/session";
 import { and, asc, eq, ne } from "drizzle-orm";
 import { db } from "../../../../../db";
@@ -15,5 +16,5 @@ export default async function NewOrder() {
       .where(and(ne(products.status, "archived"))).orderBy(asc(products.name), asc(productColors.position), asc(variants.id)),
     db.select({ name: customers.name, phone: customers.phone, email: customers.email, address: customers.address }).from(customers).orderBy(asc(customers.name)).limit(2000),
   ]);
-  return <><Heading name="New order" back={["/11/orders", "Orders"]}/><OrderForm options={options.map(o => ({ ...o, price: o.price ?? o.base }))} customers={people}/></>;
+  return <><Heading name="New order" back={["/11/orders", "Orders"]}/><OrderForm fees={(await getLanding()).store} options={options.map(o => ({ ...o, price: o.price ?? o.base }))} customers={people}/></>;
 }

@@ -10,7 +10,7 @@ import { useStore } from "./providers";
 
 export function ProductCard({ product }: { product: Product }) {
   const save = product.compareAt ? product.compareAt - product.price : 0;
-  const badge = !inStock(product) ? "Sold out" : save > 0 ? `Save Tk ${save}` : product.labels[0] ?? "";
+  const badge = !inStock(product) ? "Sold out" : product.labels[0] ?? (save > 0 ? `Save Tk ${save}` : "");
   return <article className="card"><Link href={`/product/${product.slug}`}>
     <div className="card-media">
       <Image src={cover(product)} alt={product.name} fill sizes="(max-width: 900px) 50vw, 25vw"/>
@@ -23,7 +23,9 @@ export function ProductCard({ product }: { product: Product }) {
 }
 
 export function Price({ product }: { product: Pick<Product, "price" | "compareAt"> }) {
-  return <p className="price">{formatPrice(product.price)}{product.compareAt && <s>{formatPrice(product.compareAt)}</s>}</p>;
+  const [, amount] = formatPrice(product.price).split(" ");
+  return <p className="price"><span className="sr">Price </span><span className="amt" aria-hidden="true"><small>Tk</small>{amount}</span><span className="sr">{formatPrice(product.price)}</span>
+    {product.compareAt && <><span className="sr"> instead of </span><s>{formatPrice(product.compareAt)}</s></>}</p>;
 }
 
 export function BestSellers() {
@@ -41,7 +43,7 @@ export function BestSellers() {
   </section>;
 }
 
-export function Lookbook() {
+export function Lookbook({ title, text, first }: { title: string; text: string; first: number }) {
   const { products } = useCatalog();
   const [all, setAll] = useState(false);
   // Each photo appears once, even when two products share it.
@@ -49,9 +51,9 @@ export function Lookbook() {
   // Shown once there are enough real photos to fill a row.
   if (photos.length < 4) return null;
   return <section className="section">
-    <p className="eyebrow">Lookbook</p><p className="muted">Fits, fabric and details, up close.</p>
-    <div className="grid lookbook">{photos.slice(0, all ? photos.length : 8).map(photo => <Link className="card-media" key={photo.src} href={`/product/${photo.slug}`}><Image src={photo.src} alt={photo.name} fill sizes="(max-width: 900px) 50vw, 25vw"/></Link>)}</div>
-    {!all && photos.length > 8 && <button className="button outline center" onClick={() => setAll(true)}>Show more</button>}
+    {title && <p className="eyebrow">{title}</p>}{text && <p className="muted">{text}</p>}
+    <div className="grid lookbook">{photos.slice(0, all ? photos.length : first).map(photo => <Link className="card-media" key={photo.src} href={`/product/${photo.slug}`}><Image src={photo.src} alt={photo.name} fill sizes="(max-width: 900px) 50vw, 25vw"/></Link>)}</div>
+    {!all && photos.length > first && <button className="button outline center" onClick={() => setAll(true)}>Show more</button>}
   </section>;
 }
 
@@ -68,7 +70,7 @@ export function ShopClient() {
   useEffect(() => setCategory(requested), [requested, query]);
 
   const list = products.filter(p =>
-    (category === "All" || (category === "Latest" ? products.indexOf(p) < 4 : p.category === category)) &&
+    (category === "All" || (category === "Latest" ? products.indexOf(p) < 4 : category === "Offers" ? !!p.compareAt : p.category === category)) &&
     (!query || `${p.name} ${p.category}`.toLowerCase().includes(query.toLowerCase())) &&
     (!stock || inStock(p)) &&
     (!min || p.price >= Number(min)) && (!max || p.price <= Number(max)));
@@ -83,11 +85,11 @@ export function ShopClient() {
     <p className="crumbs"><Link href="/">Home</Link> / <Link href="/shop">Shop</Link> / {title}</p>
     <p className="eyebrow">{list.length} {list.length === 1 ? "product" : "products"}{query && ` for “${query}”`}</p>
     <h1>{title}</h1>
-    <div className="chips">{["All", "Latest", ...categories].map(item => <button key={item} className={category === item ? "active" : ""} aria-pressed={category === item} onClick={() => setCategory(item)}>{item === "All" ? "Shop all" : item === "Latest" ? "Latest drops" : item}</button>)}</div>
+    <div className="chips">{["All", "Latest", "Offers", ...categories].map(item => <button key={item} className={category === item ? "active" : ""} aria-pressed={category === item} onClick={() => setCategory(item)}>{item === "All" ? "Shop all" : item === "Latest" ? "Latest drops" : item}</button>)}</div>
     <div className="shop-body">
       <details className="filters" open><summary className="eyebrow">Filter</summary>
         <fieldset><legend>Availability</legend><label><input type="checkbox" checked={stock} onChange={e => setStock(e.target.checked)}/> In stock</label></fieldset>
-        <fieldset><legend>Price</legend><div><input type="number" min="0" placeholder="৳ From" aria-label="Minimum price" value={min} onChange={e => setMin(e.target.value)}/><span>–</span><input type="number" min="0" placeholder="৳ To" aria-label="Maximum price" value={max} onChange={e => setMax(e.target.value)}/></div></fieldset>
+        <fieldset><legend>Price</legend><div><input type="number" min="0" placeholder="Tk From" aria-label="Minimum price" value={min} onChange={e => setMin(e.target.value)}/><span>–</span><input type="number" min="0" placeholder="Tk To" aria-label="Maximum price" value={max} onChange={e => setMax(e.target.value)}/></div></fieldset>
         <button className="text-link" onClick={reset}>Clear all</button>
       </details>
       <div>

@@ -19,7 +19,7 @@ export type Product = {
 };
 
 export const NO_PHOTO = "/images/no-photo.svg";
-export const formatPrice = (price: number) => `Tk ${price.toLocaleString("en-US")}.00`;
+export const formatPrice = (price: number) => `Tk ${price.toLocaleString("en-US")}`;
 export const cover = (product: Product) => product.images[0] ?? NO_PHOTO;
 export const variantOf = (product: Product, color: string, size: string) => product.variants.find(v => v.color === color && v.size === size);
 export const canBuy = (product: Product, color: string, size: string) => variantOf(product, color, size)?.soldOut === false;

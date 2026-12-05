@@ -5,6 +5,7 @@ import { orderItems, productColors, productImages, products, uploads, variants }
 import { productStatuses } from "./shared";
 import { removeImage } from "./storage";
 import { UserError } from "./errors";
+import { rememberCategory } from "./categories";
 
 const money = z.number().int().min(0).max(10_000_000);
 const text = (max: number) => z.string().trim().max(max);
@@ -44,6 +45,7 @@ export async function saveProduct(id: number | null, raw: unknown): Promise<numb
     const base = slugify(input.name);
     let slug = base;
     for (let n = 2; (await tx.select({ id: products.id }).from(products).where(and(eq(products.slug, slug), id ? ne(products.id, id) : undefined))).length; n++) slug = `${base}-${n}`;
+    await rememberCategory(tx, input.category);
     const { colors, variants: rows, images, ...fields } = input;
     const values = { ...fields, slug, updatedAt: new Date() };
     let pid: number;

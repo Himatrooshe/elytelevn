@@ -126,3 +126,24 @@ export const orderEvents = pgTable("order_events", {
   message: text("message").notNull(),
   createdAt: created(),
 });
+
+// Editable website content (landing page text, banner speed, section order). One row per setting.
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Product categories. Products store the category name, so renaming here renames it on every product.
+export const categories = pgTable("categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: created(),
+});
+
+// Tags shown on product photos, such as "New drop". Products store the label text, so renaming here renames it on every product.
+export const labels = pgTable("labels", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  createdAt: created(),
+});

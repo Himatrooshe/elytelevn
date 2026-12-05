@@ -8,8 +8,8 @@ import type { State } from "./actions";
 
 export function Nav() {
   const path = usePathname();
-  const items = [["orders", "Orders", "M6 3h12l1 18-3-2-2 2-2-2-2 2-2-2-3 2L6 3Zm3 5h6m-6 4h6"], ["products", "Products", "m8 3-5 4 3 4 2-1v11h8V10l2 1 3-4-5-4c-1 3-7 3-8 0Z"], ["customers", "Customers", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10c1-8 13-8 14 0m0-17a4 4 0 0 1 0 7m3 10c0-3-1-5-3-6"]];
-  return <nav className="nav" aria-label="Admin">{items.map(([slug, label, d]) => <Link key={slug} href={`/11/${slug}`} aria-current={path.startsWith(`/11/${slug}`) ? "page" : undefined}>
+  const items = [["dashboard", "Dashboard", "M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"], ["orders", "Orders", "M6 3h12l1 18-3-2-2 2-2-2-2 2-2-2-3 2L6 3Zm3 5h6m-6 4h6"], ["products", "Products", "m8 3-5 4 3 4 2-1v11h8V10l2 1 3-4-5-4c-1 3-7 3-8 0Z"], ["landing", "Landing page", "M3 4h18v6H3zM3 14h8v6H3zm12 0h6v6h-6z"], ["categories", "Categories", "M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"], ["labels", "Labels", "M3 12V4h8l10 10-8 8L3 12Zm5-4h.01"], ["customers", "Customers", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10c1-8 13-8 14 0m0-17a4 4 0 0 1 0 7m3 10c0-3-1-5-3-6"], ["settings", "Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7.600 7.600 0 0 0-2-1.2L14.700 3h-4l-.4 2.600a7.600 7.600 0 0 0-2 1.200l-2.300-.9-2 3.400 2 1.500a7.400 7.400 0 0 0 0 2.400l-2 1.500 2 3.400 2.300-.9a7.600 7.600 0 0 0 2 1.200l.4 2.600h4l.4-2.600a7.600 7.600 0 0 0 2-1.200l2.300.9 2-3.400-2-1.500c.1-.4.1-.8.1-1.200Z"], ["account", "Account", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4 4-6 8-6s8 2 8 6"]];
+  return <nav className="nav" aria-label="Admin">{items.map(([slug, label, d]) => <Link key={slug} href={slug === "dashboard" ? "/11" : `/11/${slug}`} aria-current={(slug === "dashboard" ? path === "/11" : path.startsWith(`/11/${slug}`)) ? "page" : undefined}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>{label}</Link>)}</nav>;
 }
 

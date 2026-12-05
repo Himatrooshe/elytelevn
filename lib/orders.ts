@@ -119,3 +119,49 @@ export async function deleteOrder(orderId: number) {
   const removed = await db.delete(orders).where(and(eq(orders.id, orderId), eq(orders.status, "cancelled"))).returning({ id: orders.id });
   if (!removed.length) throw new UserError("Cancel the order before deleting it.");
 }
+
+// Changes delivery details, money and items of an order that still holds stock. Stock moves by the difference only.
+export async function editOrder(orderId: number, raw: unknown) {
+  const input = orderInput.parse(raw);
+  const wanted = new Map<number, number>();
+  for (const item of input.items) wanted.set(item.variantId, (wanted.get(item.variantId) ?? 0) + item.quantity);
+
+  await db.transaction(async tx => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("update");
+    if (!order) throw new UserError("This order no longer exists.");
+    if (releasesStock(order.status)) throw new UserError("A cancelled or returned order can't be edited. Reopen it first.");
+    const existing = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    const had = new Map<number, typeof existing[number]>();
+    // Lines whose product was deleted stay as they are.
+    const fixed = existing.filter(i => { if (i.variantId) { had.set(i.variantId, i); return false; } return true; });
+
+    const ids = [...new Set([...had.keys(), ...wanted.keys()])].sort((a, b) => a - b);
+    const info = wanted.size ? await tx.select({ variant: variants, product: products, color: productColors.name }).from(variants)
+      .innerJoin(products, eq(variants.productId, products.id)).innerJoin(productColors, eq(variants.colorId, productColors.id))
+      .where(inArray(variants.id, [...wanted.keys()])) : [];
+    for (const id of wanted.keys()) if (!info.some(i => i.variant.id === id)) throw new UserError("A selected product is no longer available. Reload the page.");
+
+    for (const id of ids) {
+      const before = had.get(id);
+      const after = wanted.get(id) ?? 0;
+      const delta = after - (before?.quantity ?? 0);
+      const found = info.find(i => i.variant.id === id);
+      const label = before ? `${before.productName} (${before.color}, ${before.size})` : `${found!.product.name} (${found!.color}, ${found!.variant.size})`;
+      if (delta > 0) await takeStock(tx, id, delta, label);
+      if (delta < 0) await tx.update(variants).set({ stock: sql`${variants.stock} + ${-delta}` }).where(eq(variants.id, id));
+      if (before && after === 0) await tx.delete(orderItems).where(eq(orderItems.id, before.id));
+      else if (before && delta !== 0) await tx.update(orderItems).set({ quantity: after }).where(eq(orderItems.id, before.id));
+      else if (!before) await tx.insert(orderItems).values({ orderId, variantId: id, productId: found!.product.id, productName: found!.product.name, color: found!.color, size: found!.variant.size, sku: found!.variant.sku, unitPrice: found!.variant.price ?? found!.product.price, quantity: after });
+    }
+    const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    if (!lines.length && !fixed.length) throw new UserError("Add at least one product.");
+    const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
+    const total = subtotal + input.deliveryFee - input.discount;
+    if (total < 0) throw new UserError("The discount is larger than the order total.");
+    await tx.update(orders).set({
+      shipName: input.name, shipPhone: input.phone, shipAddress: input.address, deliveryArea: input.deliveryArea, paymentMethod: input.paymentMethod,
+      source: input.source, deliveryFee: input.deliveryFee, discount: input.discount, notes: input.notes, subtotal, total,
+    }).where(eq(orders.id, orderId));
+    await tx.insert(orderEvents).values({ orderId, message: "Order edited" });
+  });
+}

@@ -1,3 +1,5 @@
+import { listLabels } from "../../../../../lib/labels";
+import { listCategories } from "../../../../../lib/categories";
 import { requireAdmin } from "../../../../../lib/session";
 import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -24,7 +26,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
     db.select().from(productColors).where(eq(productColors.productId, id)).orderBy(asc(productColors.position)),
     db.select().from(variants).where(eq(variants.productId, id)),
     db.select({ uploadId: uploads.id, url: uploads.url, colorId: productImages.colorId }).from(productImages).innerJoin(uploads, eq(productImages.uploadId, uploads.id)).where(eq(productImages.productId, id)).orderBy(asc(productImages.position)),
-    db.selectDistinct({ name: products.category }).from(products),
+    listCategories(),
   ]);
   const key = (colorId: number) => `c${colorId}`;
   const text = (value: number | null) => value === null ? "" : String(value);
@@ -40,7 +42,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
   return <>
     <Heading name={product.name} back={["/11/products", "Products"]}><Status value={product.status}/></Heading>
     {saved && <p className="notice ok" role="status">Product saved.</p>}
-    <ProductForm direct={canUploadDirect()} videoMb={canUploadDirect() ? imageKitFree.videoMb : SERVER_UPLOAD_MB} key={version} id={id} initial={initial} categories={categories.map(c => c.name)}/>
+    <ProductForm direct={canUploadDirect()} videoMb={canUploadDirect() ? imageKitFree.videoMb : SERVER_UPLOAD_MB} key={version} id={id} initial={initial} categories={categories.map(c => c.name)} labels={(await listLabels()).map(l => l.name)}/>
     <ActionButton action={deleteProductAction.bind(null, id)} className="ghost danger-text" confirm="Delete this product and its photos permanently?">Delete product</ActionButton>
   </>;
 }

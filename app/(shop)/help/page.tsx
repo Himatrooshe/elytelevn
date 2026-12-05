@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { deliveryFees } from "../../../lib/shared";
-import { business, hasContact } from "../business";
+import { getLanding } from "../../../lib/landing";
 
 export const metadata: Metadata = { title: "Help", description: "Delivery, payment, privacy and terms for elyteelevn orders." };
 
-export default function HelpPage() {
+export default async function HelpPage() {
+  const { store } = await getLanding();
+  const business = store;
+  const hasContact = Boolean(store.phone || store.email || store.instagram);
   return <main className="help"><h1>Help</h1>
-    <section id="delivery"><h2>Delivery &amp; payment</h2><p>We take cash on delivery: you pay when your order arrives. Delivery costs Tk {deliveryFees.dhaka} inside Dhaka and Tk {deliveryFees.outside} outside Dhaka.</p></section>
+    <section id="delivery"><h2>Delivery &amp; payment</h2><p>We take cash on delivery: you pay when your order arrives. Delivery costs Tk {store.feeDhaka} inside Dhaka and Tk {store.feeOutside} outside Dhaka.{store.freeOver > 0 && ` Delivery is free on orders of Tk ${store.freeOver.toLocaleString("en-US")} or more.`}</p></section>
     {business.returns && <section id="returns"><h2>Return &amp; exchange</h2><p>{business.returns}</p></section>}
     {hasContact && <section id="contact"><h2>Contact</h2>
       {business.phone && <p>Phone: <a href={`tel:${business.phone}`}>{business.phone}</a></p>}

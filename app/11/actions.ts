@@ -9,9 +9,13 @@ import { db } from "../../db";
 import { customers, orders } from "../../db/schema";
 import { message, UserError } from "../../lib/errors";
 import { verifyLogin } from "../../lib/login";
-import { changePayment, changeStatus, createOrder, customerInput, deleteOrder } from "../../lib/orders";
+import { changePayment, changeStatus, createOrder, customerInput, deleteOrder, editOrder } from "../../lib/orders";
 import { deleteProduct, saveProduct } from "../../lib/products";
 import { createSession, destroySession, requireAdmin } from "../../lib/session";
+import { addLabel, deleteLabel, renameLabel } from "../../lib/labels";
+import { addAdmin, changeOwnPassword, removeAdmin } from "../../lib/admins";
+import { addCategory, deleteCategory, renameCategory } from "../../lib/categories";
+import { saveLanding, schemas, type LandingKey } from "../../lib/landing";
 import { syncCustomer, syncOrder } from "../../lib/sheets";
 
 export type State = { error?: string; ok?: string };
@@ -34,7 +38,7 @@ export async function login(_: State, form: FormData): Promise<State> {
     if ("error" in result) return result;
     await createSession(result.adminId);
   } catch (error) { return { error: message(error) }; }
-  redirect("/11/orders");
+  redirect("/11");
 }
 
 export async function logout() {
@@ -61,6 +65,13 @@ export async function createOrderAction(input: unknown): Promise<State> {
   if (state.error) return state;
   // Runs after the page responds, so Google being slow never delays the order.
   after(() => syncOrder(id, { email: true }));
+  redirect(`/11/orders/${id}`);
+}
+
+export async function editOrderAction(id: number, input: unknown): Promise<State> {
+  const state = await guarded(() => editOrder(id, input));
+  if (state.error) return state;
+  after(() => syncOrder(id));
   redirect(`/11/orders/${id}`);
 }
 
@@ -103,4 +114,44 @@ export async function deleteCustomerAction(id: number): Promise<State> {
   });
   if (state.error) return state;
   redirect("/11/customers");
+}
+
+export async function saveLandingAction(key: string, input: unknown): Promise<State> {
+  if (!(key in schemas)) return { error: "Unknown section." };
+  const state = await guarded(() => saveLanding(key as LandingKey, input));
+  // The storefront reads these settings on every visit; this clears any cached copy.
+  if (!state.error) { revalidatePath("/", "layout"); return { ok: "Saved. The website is updated." }; }
+  return state;
+}
+
+export async function addCategoryAction(_: State, form: FormData): Promise<State> {
+  return guarded(async () => { await addCategory(form.get("name")); return { ok: "Category added." }; });
+}
+export async function renameCategoryAction(id: number, _: State, form: FormData): Promise<State> {
+  return guarded(async () => { await renameCategory(id, form.get("name")); return { ok: "Renamed. Its products were updated." }; });
+}
+export async function deleteCategoryAction(id: number): Promise<State> {
+  return guarded(() => deleteCategory(id));
+}
+
+export async function changePasswordAction(_: State, form: FormData): Promise<State> {
+  const me = await requireAdmin();
+  return guarded(async () => { await changeOwnPassword(me.id, String(form.get("current") ?? ""), form.get("next"), form.get("confirm")); return { ok: "Password changed." }; });
+}
+export async function addAdminAction(_: State, form: FormData): Promise<State> {
+  return guarded(async () => { await addAdmin(form.get("username"), form.get("password")); return { ok: "Admin added. Give them the username and password." }; });
+}
+export async function removeAdminAction(id: number): Promise<State> {
+  const me = await requireAdmin();
+  return guarded(() => removeAdmin(id, me.id));
+}
+
+export async function addLabelAction(_: State, form: FormData): Promise<State> {
+  return guarded(async () => { await addLabel(form.get("name")); return { ok: "Label added." }; });
+}
+export async function renameLabelAction(id: number, _: State, form: FormData): Promise<State> {
+  return guarded(async () => { await renameLabel(id, form.get("name")); return { ok: "Renamed. Its products were updated." }; });
+}
+export async function deleteLabelAction(id: number): Promise<State> {
+  return guarded(() => deleteLabel(id));
 }

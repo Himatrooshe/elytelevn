@@ -5,7 +5,8 @@ import { loginAttempts, orders, productColors, products, variants } from "../db/
 import { UserError } from "./errors";
 import { allow } from "./limit";
 import { createOrder } from "./orders";
-import { areas, deliveryFees, normalizePhone, orderNumber } from "./shared";
+import { getLanding } from "./landing";
+import { areas, feeFor, normalizePhone, orderNumber } from "./shared";
 
 // Everything the public checkout accepts. Prices, fees and payment method are decided here, not by the browser.
 export const checkoutInput = z.object({
@@ -39,20 +40,22 @@ export async function placeCodOrder(raw: unknown, ip: string): Promise<Placed> {
   if (!withinLimits) throw new UserError("Too many orders in a short time. Please try again in an hour.");
 
   // Only published products can be ordered from the shop.
-  const found = await db.select({ id: variants.id, slug: products.slug, name: products.name, color: productColors.name, size: variants.size }).from(variants)
+  const found = await db.select({ id: variants.id, slug: products.slug, name: products.name, color: productColors.name, size: variants.size, price: sql<number>`coalesce(${variants.price}, ${products.price})`.mapWith(Number) }).from(variants)
     .innerJoin(products, eq(variants.productId, products.id)).innerJoin(productColors, eq(variants.colorId, productColors.id))
     .where(and(eq(products.status, "active"), inArray(products.slug, input.items.map(i => i.slug))));
   const items = input.items.map(item => {
     const match = found.find(v => v.slug === item.slug && v.color === item.color && v.size === item.size);
     if (!match) throw new UserError("An item in your cart is no longer available. Reload the page and check your cart.");
-    return { variantId: match.id, quantity: item.quantity };
+    return { variantId: match.id, quantity: item.quantity, price: match.price };
   });
+  const { store } = await getLanding();
+  const deliveryFee = feeFor(store, input.deliveryArea, items.reduce((sum, i) => sum + i.price * i.quantity, 0));
 
   let id: number;
   try {
     id = await createOrder({
-      name: input.name, phone: input.phone, email: input.email, address: input.address, deliveryArea: input.deliveryArea, notes: input.notes, items,
-      paymentMethod: "cod", source: "website", deliveryFee: deliveryFees[input.deliveryArea], discount: 0,
+      name: input.name, phone: input.phone, email: input.email, address: input.address, deliveryArea: input.deliveryArea, notes: input.notes, items: items.map(({ variantId, quantity }) => ({ variantId, quantity })),
+      paymentMethod: "cod", source: "website", deliveryFee, discount: 0,
     }, { expectedTotal: input.expectedTotal, keepSavedEmail: true, claim: key });
   } catch (error) {
     // Two identical requests at the same moment: the second one finds the first one's order.

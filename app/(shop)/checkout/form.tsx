@@ -4,14 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState, useTransition } from "react";
-import { areas, deliveryFees } from "../../../lib/shared";
+import { areas, feeFor, type Fees } from "../../../lib/shared";
 import { cover, formatPrice, variantOf } from "../catalog";
 import { useCatalog } from "../catalog-context";
 import { Quantity } from "../header";
 import { useStore } from "../providers";
 import { placeOrder } from "./actions";
 
-export function CheckoutForm() {
+export function CheckoutForm({ fees }: { fees: Fees }) {
   const { lines, ready, setQuantity, clear } = useStore();
   const { find } = useCatalog();
   const router = useRouter();
@@ -25,7 +25,7 @@ export function CheckoutForm() {
 
   const rows = lines.map(line => { const product = find(line.slug)!; return { line, product, price: variantOf(product, line.color, line.size)!.price }; });
   const subtotal = rows.reduce((sum, r) => sum + r.price * r.line.quantity, 0);
-  const fee = area ? deliveryFees[area] : 0;
+  const fee = area ? feeFor(fees, area, subtotal) : 0;
   const total = subtotal + fee;
   const field = (name: keyof typeof form) => ({ name, value: form[name], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(f => ({ ...f, [name]: e.target.value })) });
 
@@ -66,7 +66,7 @@ export function CheckoutForm() {
         <label>Mobile number<input {...field("phone")} type="tel" required maxLength={20} autoComplete="tel" placeholder="01XXXXXXXXX"/></label>
         <label><span>Email <small>(optional, for your confirmation)</small></span><input {...field("email")} type="email" maxLength={200} autoComplete="email"/></label>
         <label>Full address<textarea {...field("address")} required minLength={10} maxLength={500} rows={3} autoComplete="street-address" placeholder="House, road, area, city"/></label>
-        <fieldset><legend>Delivery area</legend>{Object.entries(areas).map(([key, label]) => <label key={key} className="choice"><input type="radio" name="area" required checked={area === key} onChange={() => setArea(key as keyof typeof areas)}/><span>{label}</span><strong>{formatPrice(deliveryFees[key as keyof typeof areas])}</strong></label>)}</fieldset>
+        <fieldset><legend>Delivery area</legend>{Object.entries(areas).map(([key, label]) => <label key={key} className="choice"><input type="radio" name="area" required checked={area === key} onChange={() => setArea(key as keyof typeof areas)}/><span>{label}</span><strong>{(feeFor(fees, key as keyof typeof areas, subtotal) === 0 ? "Free" : formatPrice(feeFor(fees, key as keyof typeof areas, subtotal)))}</strong></label>)}</fieldset>
         <label><span>Order note <small>(optional)</small></span><textarea {...field("notes")} maxLength={500} rows={2}/></label>
         <h2>Payment</h2>
         <div className="choice cod"><span><strong>Cash on delivery</strong><small>Pay in cash when you receive your order.</small></span></div>

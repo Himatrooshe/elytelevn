@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { db } from "../../../../../db";
 import { orderEvents, orderItems, orders } from "../../../../../db/schema";
 import { parseId } from "../../../../../lib/query";
-import { areas, dateTime, nextStatuses, orderNumber, paymentMethods, paymentStatuses, sources, taka, title } from "../../../../../lib/shared";
+import { areas, dateTime, nextStatuses, orderNumber, paymentMethods, paymentStatuses, releasesStock, sources, taka, title } from "../../../../../lib/shared";
 import { deleteOrderAction, orderNotesAction, paymentAction, statusAction } from "../../../actions";
 import { Heading, Status } from "../../../parts";
 import { ActionButton, ActionForm, Submit } from "../../../ui";
@@ -24,7 +24,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     db.select().from(orderEvents).where(eq(orderEvents.orderId, id)).orderBy(desc(orderEvents.id)),
   ]);
   return <>
-    <Heading name={`Order ${orderNumber(id)}`} back={["/11/orders", "Orders"]}><Status value={order.status}/><Link className="button secondary" href={`/11/orders/${id}/invoice`}>Invoice</Link></Heading>
+    <Heading name={`Order ${orderNumber(id)}`} back={["/11/orders", "Orders"]}><Status value={order.status}/>{!releasesStock(order.status) && <Link className="button secondary" href={`/11/orders/${id}/edit`}>Edit order</Link>}<Link className="button secondary" href={`/11/orders/${id}/invoice`}>Invoice</Link></Heading>
     <div className="columns">
       <div>
         <section className="card"><h2>Items</h2>
@@ -40,6 +40,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <div className="stack">{nextStatuses[order.status].map(s => <ActionButton key={`${order.status}-${s}`} action={statusAction.bind(null, id, s)} className={`button wide ${s === "cancelled" || s === "returned" ? "secondary" : ""}`} confirm={s === "cancelled" || s === "returned" ? `${verbs[s]}? Items go back into stock.` : undefined}>{verbs[s]}</ActionButton>)}
           {order.status === "cancelled" && <ActionButton action={deleteOrderAction.bind(null, id)} className="ghost danger-text" confirm="Delete this order permanently?">Delete order</ActionButton>}</div>
         </section>
+        <section className="card soon"><h2>Courier <span className="pill">Coming soon</span></h2><p className="muted">Booking with Steadfast or Pathao from here is on the way.</p><button className="button secondary wide" disabled>Send to courier</button></section>
         <section className="card"><h2>Payment</h2><p>{paymentMethods[order.paymentMethod as keyof typeof paymentMethods]} · <Status value={order.paymentStatus}/></p>
           <div className="stack">{paymentStatuses.filter(s => s !== order.paymentStatus).map(s => <ActionButton key={`${order.paymentStatus}-${s}`} action={paymentAction.bind(null, id, s)} className="button secondary wide">Mark as {title(s).toLowerCase()}</ActionButton>)}</div>
         </section>

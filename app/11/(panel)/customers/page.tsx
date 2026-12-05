@@ -20,7 +20,7 @@ export default async function Customers({ searchParams }: { searchParams: Params
     .where(q ? or(ilike(customers.name, like(q)), ilike(customers.email, like(q)), ilike(customers.address, like(q)), phone ? ilike(customers.phone, like(phone)) : undefined) : undefined)
     .groupBy(customers.id).orderBy(desc(customers.id)).limit(PAGE_SIZE + 1).offset((page - 1) * PAGE_SIZE);
   return <>
-    <Heading name="Customers"><Link className="button" href="/11/customers/new">+ Add customer</Link></Heading>
+    <Heading name="Customers"><a className="button secondary" href="/11/export/customers" download>Export CSV</a><Link className="button" href="/11/customers/new">+ Add customer</Link></Heading>
     <Search query={q} placeholder="Search name, phone, email or address"/>
     {!list.length ? <div className="empty">No customers found.</div> : <table className="table"><thead><tr><th>Customer</th><th>Address</th><th>Orders</th><th>Spent (delivered)</th><th>Added</th></tr></thead><tbody>
       {list.slice(0, PAGE_SIZE).map(c => <tr key={c.id}>

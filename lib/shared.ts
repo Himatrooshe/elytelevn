@@ -20,10 +20,11 @@ export type PaymentStatus = (typeof paymentStatuses)[number];
 export const paymentMethods = { cod: "Cash on delivery", bkash: "bKash", nagad: "Nagad", bank: "Bank transfer" } as const;
 export const sources = { website: "Website", instagram: "Instagram", facebook: "Facebook", phone: "Phone", other: "Other" } as const;
 // Delivery charge in taka for each area.
-export const deliveryFees = { dhaka: 70, outside: 130 } as const;
+// The delivery charge for an order. Free once the products add up to the free-delivery amount (0 means never free).
+export type Fees = { feeDhaka: number; feeOutside: number; freeOver: number };
+export const feeFor = (fees: Fees, area: "dhaka" | "outside", subtotal: number) => fees.freeOver > 0 && subtotal >= fees.freeOver ? 0 : area === "dhaka" ? fees.feeDhaka : fees.feeOutside;
 export const areas = { dhaka: "Inside Dhaka", outside: "Outside Dhaka" } as const;
 export const productStatuses = ["draft", "active", "archived"] as const;
-export const productLabels = ["New drop", "Best seller", "Limited", "Winter drop"] as const;
 
 export const taka = (value: number) => `Tk ${value.toLocaleString("en-US")}`;
 export const orderNumber = (id: number) => `E11-${1000 + id}`;
