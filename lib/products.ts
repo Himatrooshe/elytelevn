@@ -2,7 +2,7 @@ import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { orderItems, productColors, productImages, products, uploads, variants } from "../db/schema";
-import { productStatuses } from "./shared";
+import { productStatuses, SAVE_LABEL } from "./shared";
 import { removeImage } from "./storage";
 import { UserError } from "./errors";
 import { rememberCategory } from "./categories";
@@ -32,6 +32,7 @@ export const productInput = z.object({
   if (!unique(p.sizes)) ctx.addIssue({ code: "custom", message: "Each size must be listed once." });
   if (!unique(p.colors.map(c => c.name))) ctx.addIssue({ code: "custom", message: "Each color name must be different." });
   if (p.compareAt !== null && p.compareAt <= p.price) ctx.addIssue({ code: "custom", message: "The original price must be higher than the selling price." });
+  if (p.labels.includes(SAVE_LABEL) && p.compareAt === null) ctx.addIssue({ code: "custom", message: "The “Save money” label needs an original price higher than the selling price." });
 });
 export type ProductInput = z.input<typeof productInput>;
 

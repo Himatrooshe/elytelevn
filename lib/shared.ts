@@ -51,3 +51,9 @@ export const imageUrl = (url: string, width: number) => url.startsWith("https://
 
 // Turns a page title into the last part of its web address.
 export const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "page";
+
+// Built-in label. On product photos it shows how much the customer saves, such as "Save Tk 300".
+export const SAVE_LABEL = "Save money";
+export const saveAmount = (p: { price: number; compareAt: number | null }) => p.compareAt && p.compareAt > p.price ? p.compareAt - p.price : 0;
+export const labelText = (label: string, p: { price: number; compareAt: number | null }) =>
+  label.toLowerCase() === SAVE_LABEL.toLowerCase() ? (saveAmount(p) ? `Save ${taka(saveAmount(p))}` : "") : label;

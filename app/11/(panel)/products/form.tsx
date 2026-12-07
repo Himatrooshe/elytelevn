@@ -4,7 +4,7 @@
 import { useEffect, useState, useTransition } from "react";
 import type { SizeChart } from "../../../../db/schema";
 import type { Draft } from "./draft";
-import { imageKitFree, imageUrl, isVideo, productStatuses, title, videoUrl } from "../../../../lib/shared";
+import { imageKitFree, imageUrl, isVideo, productStatuses, SAVE_LABEL, taka, title, videoUrl } from "../../../../lib/shared";
 import { saveProductAction, type State } from "../../actions";
 import { Notice } from "../../ui";
 import { sendToImageKit, shrink, sendToServer } from "../../upload-client";
@@ -142,7 +142,9 @@ export function ProductForm({ id, initial, categories, labels, videoMb, direct }
         <p className="muted small">ImageKit free plan: {imageKitFree.photoMb} MB per photo, {imageKitFree.videoMb} MB per video, {imageKitFree.storageGb} GB storage, {imageKitFree.bandwidthGb} GB bandwidth and {imageKitFree.videoUnits} video processing units a month.</p>
         {!direct && <p className="muted small">To upload videos up to {imageKitFree.videoMb} MB, add IMAGEKIT_PUBLIC_KEY to the hosting settings.</p>}
       </section>
-      <section className="card"><h2>Labels</h2>{!labels.length && <p className="muted small">No labels yet. Add some in the Labels tab.</p>}<div className="chips">{labels.map(l => <button type="button" key={l} aria-pressed={draft.labels.includes(l)} onClick={() => change({ labels: draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l] })}>{l}</button>)}</div></section>
+      <section className="card"><h2>Labels</h2><div className="chips">{[SAVE_LABEL, ...labels].map(l => <button type="button" key={l} aria-pressed={draft.labels.includes(l)} onClick={() => change({ labels: draft.labels.includes(l) ? draft.labels.filter(x => x !== l) : [...draft.labels, l] })}>{l}</button>)}</div>
+        {draft.labels.includes(SAVE_LABEL) && <p className="muted small">{Number(draft.compareAt) > Number(draft.price) ? `Shows “Save ${taka(Number(draft.compareAt) - Number(draft.price))}” on the photo.` : "Enter an original price higher than the selling price to show how much the customer saves."}</p>}
+        {!labels.length && <p className="muted small">Add more labels in the Labels tab.</p>}</section>
     </div>
   </form>;
 }

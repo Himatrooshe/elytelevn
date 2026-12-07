@@ -6,11 +6,13 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { canBuy, cover, firstChoice, formatPrice, inStock, variantOf, type Product } from "./catalog";
 import { useCatalog } from "./catalog-context";
+import { labelText, saveAmount } from "../../lib/shared";
 import { useStore } from "./providers";
 
 export function ProductCard({ product }: { product: Product }) {
-  const save = product.compareAt ? product.compareAt - product.price : 0;
-  const badge = !inStock(product) ? "Sold out" : product.labels[0] ?? (save > 0 ? `Save Tk ${save}` : "");
+  const save = saveAmount(product);
+  const label = product.labels.map(l => labelText(l, product)).find(Boolean);
+  const badge = !inStock(product) ? "Sold out" : label ?? (save > 0 ? `Save Tk ${save.toLocaleString("en-US")}` : "");
   return <article className="card"><Link href={`/product/${product.slug}`}>
     <div className="card-media">
       <Image src={cover(product)} alt={product.name} fill sizes="(max-width: 900px) 50vw, 25vw"/>

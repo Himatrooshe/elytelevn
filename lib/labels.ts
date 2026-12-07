@@ -3,18 +3,20 @@ import { z } from "zod";
 import { db } from "../db";
 import { labels } from "../db/schema";
 import { UserError } from "./errors";
+import { SAVE_LABEL } from "./shared";
 
 const name = z.string().trim().min(1, "Enter a label.").max(30, "Use 30 characters or fewer.");
 
 // Every label with the number of products that carry it. Labels typed on older products are added automatically.
+// The built-in "Save money" label is not stored in the labels table; it is listed first.
 export async function listLabels() {
-  await db.execute(sql`insert into labels (name) select distinct unnest(labels) from products on conflict do nothing`);
-  const rows = await db.select().from(labels).orderBy(asc(labels.id));
+  await db.execute(sql`insert into labels (name) select distinct l from products, unnest(labels) l where lower(l) <> lower(${SAVE_LABEL}) on conflict do nothing`);
+  const rows = (await db.select().from(labels).orderBy(asc(labels.id))).filter(r => r.name.toLowerCase() !== SAVE_LABEL.toLowerCase());
   const counts = await db.execute<{ name: string; n: number }>(sql`select l as name, count(*)::int as n from products, unnest(labels) l group by l`);
   return rows.map(r => ({ id: r.id, name: r.name, products: counts.rows.find(c => c.name === r.name)?.n ?? 0 }));
 }
 
-const taken = async (value: string, exceptId?: number) =>
+const taken = async (value: string, exceptId?: number) => value.toLowerCase() === SAVE_LABEL.toLowerCase() ||
   (await db.select({ id: labels.id }).from(labels).where(sql`lower(${labels.name}) = lower(${value})`)).some(l => l.id !== exceptId);
 
 export async function addLabel(raw: unknown) {
