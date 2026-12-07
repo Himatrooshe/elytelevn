@@ -19,7 +19,8 @@ const sections: { id: keyof Landing; label: string; about: string; fields: Field
   ] },
   { id: "hero", label: "Top photo", about: "The big photo and headline at the top of the home page.", fields: [
     { name: "image", label: "Photo link", kind: "image", hint: "A wide photo works best. It is shown full width." },
-    { name: "video", label: "Background video", kind: "video", hint: "Plays silently on a loop behind the headline, instead of the photo. The photo is shown while it loads. Keep it short and small (about 10 seconds, under 10 MB) so the page loads fast." },
+    { name: "video", label: "Desktop video", kind: "video", hint: "Shown on computers and tablets. Plays silently on a loop behind the headline. A wide (landscape) video works best. Leave empty to show the photo there. Keep it short and small (about 10 seconds, under 10 MB) so the page loads fast." },
+    { name: "mobileVideo", label: "Mobile video", kind: "video", hint: "Shown on phones only. A tall (portrait) video works best. Leave empty to show the photo on phones. Keep it short and small (about 10 seconds, under 6 MB) to save mobile data." },
     { name: "alt", label: "Photo description", kind: "text", hint: "Read aloud for people who cannot see the photo." },
     { name: "eyebrow", label: "Small text above the headline", kind: "text" },
     { name: "title", label: "Headline", kind: "area", hint: "Press Enter to start a new line." },

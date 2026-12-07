@@ -31,7 +31,7 @@ export const schemas = {
     seconds: z.number().int().min(8, "Use 8 seconds or more.").max(240, "Use 240 seconds or less."),
     pauseOnHover: z.boolean(),
   }),
-  hero: z.object({ image, video, alt: text(200), eyebrow: text(60), title: text(120).min(1, "Enter a headline."), subtitle: text(200), buttonLabel: text(40), buttonHref: link }),
+  hero: z.object({ image, video, mobileVideo: video, alt: text(200), eyebrow: text(60), title: text(120).min(1, "Enter a headline."), subtitle: text(200), buttonLabel: text(40), buttonHref: link }),
   collection: z.object({ enabled: z.boolean(), eyebrow: text(60), title: text(80).min(1, "Enter a title."), linkLabel: text(40), count: z.number().int().min(1).max(24) }),
   types: z.object({ enabled: z.boolean(), eyebrow: text(60), title: text(80).min(1, "Enter a title.") }),
   weights: z.object({
@@ -76,7 +76,7 @@ export type LandingKey = keyof Landing;
 
 export const defaults: Landing = {
   announcement: { enabled: true, items: ["Latest drop is live", "Sweatpants, sweatshirts and hoodies", "Roomy shapes for everyday wear"], seconds: 40, pauseOnHover: true },
-  hero: { image: "/images/elyteelevn-campaign.png", video: "", alt: "Two models in oversized black and bone outfits", eyebrow: "elyteelevn", title: "Built for\nyour eleven", subtitle: "Roomy shapes. Everyday wear.", buttonLabel: "", buttonHref: "/shop" },
+  hero: { image: "/images/elyteelevn-campaign.png", video: "", mobileVideo: "", alt: "Two models in oversized black and bone outfits", eyebrow: "elyteelevn", title: "Built for\nyour eleven", subtitle: "Roomy shapes. Everyday wear.", buttonLabel: "", buttonHref: "/shop" },
   collection: { enabled: true, eyebrow: "New drop", title: "Latest collection", linkLabel: "Shop the collection", count: 8 },
   types: { enabled: true, eyebrow: "Categories", title: "Shop by type" },
   weights: { enabled: true, eyebrow: "Fabric", title: "Know the weight", text: "GSM means grams per square metre. A higher number is a heavier cloth.", count: 5, items: [] },

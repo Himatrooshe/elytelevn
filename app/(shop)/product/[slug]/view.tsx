@@ -10,6 +10,7 @@ import { Bundle, Price, ProductCard } from "../../components";
 import { Quantity } from "../../header";
 import { useStore } from "../../providers";
 import { Reviews } from "../../reviews";
+import { PhotoPreview } from "./preview";
 
 export function ProductView({ product }: { product: Product }) {
   const { add, setCartOpen } = useStore();
@@ -20,6 +21,8 @@ export function ProductView({ product }: { product: Product }) {
   const [size, setSize] = useState(start?.size ?? "");
   const [quantity, setQuantity] = useState(1);
   const [sticky, setSticky] = useState(false);
+  // The photo shown large over the page, or null when the preview is closed.
+  const [preview, setPreview] = useState<number | null>(null);
   const buy = useRef<HTMLDivElement>(null);
   const available = canBuy(product, color, size);
   const price = variantOf(product, color, size)?.price ?? product.price;
@@ -42,9 +45,12 @@ export function ProductView({ product }: { product: Product }) {
   return <main>
     <div className="product">
       <div className={`gallery ${gallery.length + videos.length === 1 ? "single" : ""}`}>
-        {gallery.map((src, i) => <div className="card-media" key={src}><Image src={src} alt={`${product.name}, view ${i + 1}`} fill priority={i === 0} sizes="(max-width: 900px) 90vw, 35vw"/></div>)}
+        {gallery.map((src, i) => src === NO_PHOTO
+          ? <div className="card-media" key={src}><Image src={src} alt={`${product.name}, no photo yet`} fill priority sizes="(max-width: 900px) 90vw, 35vw"/></div>
+          : <button type="button" className="card-media zoomable" key={src} onClick={() => setPreview(i)} aria-label={`Enlarge ${product.name}, view ${i + 1}`}><Image src={src} alt={`${product.name}, view ${i + 1}`} fill priority={i === 0} sizes="(max-width: 900px) 90vw, 35vw"/></button>)}
         {videos.map((src, i) => <div className="card-media" key={src}><video src={`${videoUrl(src)}#t=0.1`} aria-label={`${product.name}, video ${i + 1}`} controls muted loop playsInline preload="metadata"/></div>)}
       </div>
+      <PhotoPreview key={gallery.join()} photos={gallery.filter(src => src !== NO_PHOTO)} index={preview} name={product.name} onChange={setPreview} onClose={() => setPreview(null)}/>
       <div className="info">
         <h1>{product.name}</h1>
         <Price product={{ ...product, price, compareAt: product.compareAt && product.compareAt > price ? product.compareAt : null }}/>

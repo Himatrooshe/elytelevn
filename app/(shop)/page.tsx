@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getLanding } from "../../lib/landing";
-import { imageUrl, videoUrl } from "../../lib/shared";
+import { videoUrl } from "../../lib/shared";
+
+// Screens this wide or narrower count as phones for the top video. Keep in step with .hero-video in globals.css.
+const mobileWidth = 700;
+const videoType = (url: string) => /\.webm(\?|$)/i.test(url) ? "video/webm" : "video/mp4";
 import { cover } from "./catalog";
 import { getCatalog } from "./catalog-server";
 import { Lookbook, ProductCard } from "./components";
@@ -22,9 +26,12 @@ export default async function Home() {
   });
   const parts = {
     hero: <section className="hero" key="hero">
-      {hero.video
-        ? <video className="hero-video" src={videoUrl(hero.video)} poster={imageUrl(hero.image, 1920)} autoPlay muted loop playsInline preload="auto" aria-label={hero.alt || undefined}/>
-        : <Image src={hero.image} alt={hero.alt} fill priority sizes="100vw"/>}
+      <Image src={hero.image} alt={hero.alt} fill priority sizes="100vw"/>
+      {/* Phones get the mobile video and larger screens the desktop one. Each device downloads only its own video; a device without one keeps the photo. */}
+      {(hero.video || hero.mobileVideo) && <video className={`hero-video${!hero.mobileVideo ? " desktop-only" : !hero.video ? " mobile-only" : ""}`} autoPlay muted loop playsInline preload="auto" aria-hidden="true">
+        {hero.mobileVideo && <source src={videoUrl(hero.mobileVideo)} media={`(max-width: ${mobileWidth}px)`} type={videoType(hero.mobileVideo)}/>}
+        {hero.video && <source src={videoUrl(hero.video)} media={`(min-width: ${mobileWidth + 1}px)`} type={videoType(hero.video)}/>}
+      </video>}
       <div className="hero-copy">
         {hero.eyebrow && <p className="eyebrow">{hero.eyebrow}</p>}
         <h1>{hero.title.split("\n").map((line, i) => <span key={i}>{i > 0 && <br/>}{line}</span>)}</h1>

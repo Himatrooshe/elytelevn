@@ -75,7 +75,9 @@ h2 { font-size:clamp(30px,3.4vw,48px); }
 
 .hero { position:relative; height:min(calc(100svh - 80px),860px); min-height:560px; overflow:hidden; background:#222; }
 .hero img { object-fit:cover; object-position:65% 20%; animation:drift 18s ease-in-out infinite alternate; }
-.hero-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:65% 20%; }
+.hero-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
+@media (max-width:700px) { .hero-video.desktop-only { display:none; } }
+@media (min-width:701px) { .hero-video.mobile-only { display:none; } }
 @keyframes drift { to { transform:scale(1.07); } }
 .hero:after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,.1) 55%,rgba(0,0,0,.35)); }
 .hero-copy { position:absolute; z-index:1; left:var(--gutter); bottom:64px; color:#fff; }
@@ -450,3 +452,30 @@ img.pay-logo { background:#fff; padding:2px 6px; }
 .checkout .choice .pay-logo { flex:none; }
 .policy-links { display:flex; flex-direction:column; gap:8px; margin-top:56px; padding-top:24px; border-top:1px solid var(--line); }
 .policy-links a { text-decoration:underline; text-underline-offset:3px; }
+
+/* Product photo preview: the photo large over a blurred page. */
+.card-media.zoomable { width:100%; padding:0; border:0; background:none; cursor:zoom-in; }
+.photo-preview { position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; color:#fff; overflow:hidden; }
+.photo-preview::backdrop { background:rgba(0,0,0,.55); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); }
+.photo-preview[open] { animation:preview-in .2s ease-out; }
+.photo-preview { --pad-y:64px; --pad-x:72px; }
+.photo-preview-stage { position:absolute; inset:0; display:grid; place-items:center; padding:var(--pad-y) var(--pad-x); cursor:default; touch-action:none; user-select:none; -webkit-user-select:none; }
+/* The frame is exactly the photo's shape, as large as fits the screen. */
+.photo-preview-frame { position:relative; width:min(100%, calc((100dvh - 2 * var(--pad-y)) * var(--ratio))); aspect-ratio:var(--ratio); cursor:zoom-in; transform-origin:center; transition:transform .25s ease-out; will-change:transform; }
+.photo-preview-stage.zoomed .photo-preview-frame { cursor:grab; }
+.photo-preview-stage.dragging .photo-preview-frame { cursor:grabbing; }
+.photo-preview-frame img { object-fit:contain; pointer-events:none; }
+.photo-preview-reset { position:absolute; top:16px; left:50%; transform:translateX(-50%); width:auto!important; height:40px!important; padding:0 18px; border-radius:20px!important; font-size:12px!important; letter-spacing:.1em; text-transform:uppercase; }
+.photo-preview button { display:grid; place-items:center; width:48px; height:48px; border:0; border-radius:50%; background:rgba(0,0,0,.45); color:#fff; font-size:22px; line-height:1; cursor:pointer; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+.photo-preview button:hover { background:rgba(0,0,0,.7); }
+.photo-preview-close { position:absolute; top:16px; right:16px; }
+.photo-preview-nav { position:absolute; top:50%; transform:translateY(-50%); font-size:34px!important; }
+.photo-preview-nav.prev { left:16px; }
+.photo-preview-nav.next { right:16px; }
+.photo-preview-count { position:absolute; bottom:18px; left:0; right:0; margin:0; text-align:center; font-size:12px; letter-spacing:.14em; text-shadow:0 0 8px rgba(0,0,0,.6); }
+@keyframes preview-in { from { opacity:0; transform:scale(.98); } }
+@media (max-width:700px) {
+  .photo-preview { --pad-y:56px; --pad-x:0px; }
+  .photo-preview-nav { top:auto; bottom:8px; transform:none; width:44px; height:44px; }
+  .photo-preview-count { bottom:22px; }
+}
