@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getLanding } from "../../lib/landing";
+import { imageUrl, videoUrl } from "../../lib/shared";
 import { cover } from "./catalog";
 import { getCatalog } from "./catalog-server";
 import { Lookbook, ProductCard } from "./components";
@@ -21,7 +22,9 @@ export default async function Home() {
   });
   const parts = {
     hero: <section className="hero" key="hero">
-      <Image src={hero.image} alt={hero.alt} fill priority sizes="100vw"/>
+      {hero.video
+        ? <video className="hero-video" src={videoUrl(hero.video)} poster={imageUrl(hero.image, 1920)} autoPlay muted loop playsInline preload="auto" aria-label={hero.alt || undefined}/>
+        : <Image src={hero.image} alt={hero.alt} fill priority sizes="100vw"/>}
       <div className="hero-copy">
         {hero.eyebrow && <p className="eyebrow">{hero.eyebrow}</p>}
         <h1>{hero.title.split("\n").map((line, i) => <span key={i}>{i > 0 && <br/>}{line}</span>)}</h1>

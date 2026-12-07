@@ -7,25 +7,13 @@ import type { Draft } from "./draft";
 import { imageKitFree, imageUrl, isVideo, productStatuses, title, videoUrl } from "../../../../lib/shared";
 import { saveProductAction, type State } from "../../actions";
 import { Notice } from "../../ui";
-import { reply, shrink, sendToServer } from "../../upload-client";
+import { sendToImageKit, shrink, sendToServer } from "../../upload-client";
 
 type Variant = Draft["variants"][string];
 const presets = ["XS", "S", "M", "L", "XL", "XXL", "28", "30", "32", "34", "36", "Free size"];
 const emptyVariant: Variant = { stock: "0", loadedStock: null, sku: "", price: "" };
 const number = (value: string) => value.trim() === "" ? null : Number(value);
 const newKey = () => `new-${Math.random().toString(36).slice(2)}`;
-
-async function sendToImageKit(file: File): Promise<{ uploadId: number; url: string }> {
-  const permit = await reply(await fetch("/11/api/upload/direct"));
-  const body = new FormData();
-  for (const [key, value] of Object.entries(permit)) body.set(key, String(value));
-  body.set("file", file);
-  body.set("fileName", file.name);
-  const response = await fetch("https://upload.imagekit.io/api/v1/files/upload", { method: "POST", body });
-  const uploaded = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(`ImageKit: ${uploaded.message ?? "upload failed. Please try again."}`);
-  return reply(await fetch("/11/api/upload/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileId: uploaded.fileId }) }));
-}
 
 export function ProductForm({ id, initial, categories, labels, videoMb, direct }: { id: number | null; initial: Draft; categories: string[]; labels: string[]; videoMb: number; direct: boolean }) {
   const [draft, setDraft] = useState(initial);

@@ -3,6 +3,8 @@ import { requireAdmin } from "../../../../lib/session";
 import { defaults, getLanding, type Landing } from "../../../../lib/landing";
 import { one, type Search as Params } from "../../../../lib/query";
 import { Heading } from "../../parts";
+import { canUploadDirect } from "../../../../lib/storage";
+import { imageKitFree, SERVER_UPLOAD_MB } from "../../../../lib/shared";
 import { desc, eq, isNotNull, and } from "drizzle-orm";
 import { db } from "../../../../db";
 import { products } from "../../../../db/schema";
@@ -17,6 +19,7 @@ const sections: { id: keyof Landing; label: string; about: string; fields: Field
   ] },
   { id: "hero", label: "Top photo", about: "The big photo and headline at the top of the home page.", fields: [
     { name: "image", label: "Photo link", kind: "image", hint: "A wide photo works best. It is shown full width." },
+    { name: "video", label: "Background video", kind: "video", hint: "Plays silently on a loop behind the headline, instead of the photo. The photo is shown while it loads. Keep it short and small (about 10 seconds, under 10 MB) so the page loads fast." },
     { name: "alt", label: "Photo description", kind: "text", hint: "Read aloud for people who cannot see the photo." },
     { name: "eyebrow", label: "Small text above the headline", kind: "text" },
     { name: "title", label: "Headline", kind: "area", hint: "Press Enter to start a new line." },
@@ -51,6 +54,6 @@ export default async function LandingPage({ searchParams }: { searchParams: Para
     <Heading name="Landing page"><Link className="button secondary" href="/" target="_blank">View website</Link></Heading>
     <div className="tabs">{sections.map(s => <Link key={s.id} href={`?section=${s.id}`} aria-current={s.id === current.id ? "page" : undefined}>{s.label}</Link>)}</div>
     <p className="muted">{current.about} Only the text and photos change; the design stays the same. Changes appear as soon as you save.</p>
-    {current.id === "founders" ? <FoundersForm initial={landing.founders}/> : current.id === "weights" ? <WeightsForm initial={landing.weights} fromProducts={await weightProducts()}/> : <SectionForm key={current.id} section={current.id} fields={current.fields} initial={landing[current.id] as Record<string, unknown>} fallback={defaults[current.id] as Record<string, unknown>}/>}
+    {current.id === "founders" ? <FoundersForm initial={landing.founders}/> : current.id === "weights" ? <WeightsForm initial={landing.weights} fromProducts={await weightProducts()}/> : <SectionForm key={current.id} section={current.id} fields={current.fields} initial={landing[current.id] as Record<string, unknown>} fallback={defaults[current.id] as Record<string, unknown>} video={{ direct: canUploadDirect(), mb: canUploadDirect() ? imageKitFree.videoMb : SERVER_UPLOAD_MB }}/>}
   </>;
 }

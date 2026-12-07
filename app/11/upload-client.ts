@@ -34,3 +34,16 @@ export async function sendToServer(file: Blob, name: string): Promise<{ uploadId
   return reply(await fetch("/11/api/upload", { method: "POST", body }));
 }
 
+
+// Sends a video from the browser straight to ImageKit, so it can be larger than our server allows.
+export async function sendToImageKit(file: File): Promise<{ uploadId: number; url: string }> {
+  const permit = await reply(await fetch("/11/api/upload/direct"));
+  const body = new FormData();
+  for (const [key, value] of Object.entries(permit)) body.set(key, String(value));
+  body.set("file", file);
+  body.set("fileName", file.name);
+  const response = await fetch("https://upload.imagekit.io/api/v1/files/upload", { method: "POST", body });
+  const uploaded = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`ImageKit: ${uploaded.message ?? "upload failed. Please try again."}`);
+  return reply(await fetch("/11/api/upload/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileId: uploaded.fileId }) }));
+}

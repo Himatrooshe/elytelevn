@@ -4,11 +4,11 @@
 import { useState, useTransition } from "react";
 import { saveLandingAction, type State } from "../../actions";
 import { Notice } from "../../ui";
-import { shrink, sendToServer } from "../../upload-client";
+import { sendToImageKit, shrink, sendToServer } from "../../upload-client";
 import { platformNames, platformOf } from "../../../(shop)/social";
 
 export type Field =
-  | { name: string; label: string; kind: "text" | "area" | "link" | "image"; hint?: string; rows?: number }
+  | { name: string; label: string; kind: "text" | "area" | "link" | "image" | "video"; hint?: string; rows?: number }
   | { name: string; label: string; kind: "number" | "range"; hint?: string; min: number; max: number; step?: number; unit?: string }
   | { name: string; label: string; kind: "check"; hint?: string }
   | { name: string; label: string; kind: "lines"; hint?: string };
@@ -16,7 +16,10 @@ type Values = Record<string, unknown>;
 
 const show = (field: Field, value: unknown) => field.kind === "lines" ? (value as string[]).join("\n") : value;
 
-export function SectionForm({ section, fields, initial, fallback }: { section: string; fields: Field[]; initial: Values; fallback: Values }) {
+// Videos go straight to ImageKit when both keys are set. Otherwise they pass through our server, which allows only small files.
+export type VideoUpload = { direct: boolean; mb: number };
+
+export function SectionForm({ section, fields, initial, fallback, video }: { section: string; fields: Field[]; initial: Values; fallback: Values; video?: VideoUpload }) {
   const [values, setValues] = useState<Values>(initial);
   const [state, setState] = useState<State>({});
   const [pending, start] = useTransition();
@@ -27,6 +30,16 @@ export function SectionForm({ section, fields, initial, fallback }: { section: s
     setUploading(true); setState({});
     try { set(name, (await sendToServer(await shrink(file, 2400), "photo.jpg")).url); }
     catch (error) { setState({ error: error instanceof Error ? error.message : "Upload failed." }); }
+    setUploading(false);
+  };
+
+  const uploadVideo = async (name: string, file: File) => {
+    setUploading(true); setState({});
+    try {
+      if (!video) throw new Error("Video uploads are not set up.");
+      if (file.size > video.mb * 1024 * 1024) throw new Error(`${file.name}: videos must be under ${video.mb} MB.${video.direct ? "" : " Add IMAGEKIT_PUBLIC_KEY to the hosting settings to upload larger videos."}`);
+      set(name, (video.direct ? await sendToImageKit(file) : await sendToServer(file, file.name)).url);
+    } catch (error) { setState({ error: error instanceof Error ? error.message : "Upload failed." }); }
     setUploading(false);
   };
 
@@ -51,6 +64,15 @@ export function SectionForm({ section, fields, initial, fallback }: { section: s
           {value !== fallback[f.name] && <button type="button" className="ghost" onClick={() => set(f.name, fallback[f.name])}>Use the original photo</button>}
         </div>
         {f.hint && <small className="muted">{f.hint}</small>}
+      </div>;
+      if (f.kind === "video") return <div key={f.name} className="image-field">
+        <label>{f.label}<input value={String(value ?? "")} onChange={e => set(f.name, e.target.value)} placeholder="No video: the photo is shown"/></label>
+        {String(value ?? "") && <video src={String(value)} className="image-preview" muted loop autoPlay playsInline/>}
+        <div className="image-actions">
+          <label className="upload">{uploading ? "Uploading…" : "+ Upload a video"}<input type="file" accept="video/mp4,video/webm" disabled={uploading} onChange={e => { const file = e.target.files?.[0]; if (file) void uploadVideo(f.name, file); e.target.value = ""; }}/></label>
+          {String(value ?? "") && <button type="button" className="ghost" onClick={() => set(f.name, "")}>Remove the video</button>}
+        </div>
+        <small className="muted">{f.hint ? `${f.hint} ` : ""}MP4 or WebM, up to {video?.mb ?? 4} MB.</small>
       </div>;
       if (f.kind === "range") return <label key={f.name}>{f.label}: <strong>{String(value)}{f.unit}</strong>
         <input type="range" min={f.min} max={f.max} step={f.step ?? 1} value={Number(value)} onChange={e => set(f.name, Number(e.target.value))}/>

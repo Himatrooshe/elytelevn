@@ -7,6 +7,8 @@ import { siteSettings } from "../db/schema";
 const text = (max: number) => z.string().trim().max(max);
 // Links may stay inside the shop ("/shop") or go to another website.
 const link = z.string().trim().max(300).refine(v => v === "" || /^(\/(?!\/)|https?:\/\/)/.test(v), "Links must start with / or https://");
+// A video link: an uploaded MP4 or WebM file, or empty for none.
+const video = z.union([z.literal(""), z.string().trim().max(500).refine(v => /^(\/(?!\/)|https:\/\/)[^\s]+\.(mp4|webm)(\?[^\s]*)?$/i.test(v), "Upload an MP4 or WebM video, or paste a link that ends in .mp4 or .webm.")]);
 const image = z.string().trim().max(500).refine(v => /^(\/|https:\/\/)/.test(v) && !v.startsWith("//"), "Upload a photo or paste a link that starts with / or https://");
 
 export const sectionIds = ["hero", "collection", "types", "weights", "lookbook"] as const;
@@ -29,7 +31,7 @@ export const schemas = {
     seconds: z.number().int().min(8, "Use 8 seconds or more.").max(240, "Use 240 seconds or less."),
     pauseOnHover: z.boolean(),
   }),
-  hero: z.object({ image, alt: text(200), eyebrow: text(60), title: text(120).min(1, "Enter a headline."), subtitle: text(200), buttonLabel: text(40), buttonHref: link }),
+  hero: z.object({ image, video, alt: text(200), eyebrow: text(60), title: text(120).min(1, "Enter a headline."), subtitle: text(200), buttonLabel: text(40), buttonHref: link }),
   collection: z.object({ enabled: z.boolean(), eyebrow: text(60), title: text(80).min(1, "Enter a title."), linkLabel: text(40), count: z.number().int().min(1).max(24) }),
   types: z.object({ enabled: z.boolean(), eyebrow: text(60), title: text(80).min(1, "Enter a title.") }),
   weights: z.object({
@@ -74,7 +76,7 @@ export type LandingKey = keyof Landing;
 
 export const defaults: Landing = {
   announcement: { enabled: true, items: ["Latest drop is live", "Sweatpants, sweatshirts and hoodies", "Roomy shapes for everyday wear"], seconds: 40, pauseOnHover: true },
-  hero: { image: "/images/elyteelevn-campaign.png", alt: "Two models in oversized black and bone outfits", eyebrow: "elyteelevn", title: "Built for\nyour eleven", subtitle: "Roomy shapes. Everyday wear.", buttonLabel: "", buttonHref: "/shop" },
+  hero: { image: "/images/elyteelevn-campaign.png", video: "", alt: "Two models in oversized black and bone outfits", eyebrow: "elyteelevn", title: "Built for\nyour eleven", subtitle: "Roomy shapes. Everyday wear.", buttonLabel: "", buttonHref: "/shop" },
   collection: { enabled: true, eyebrow: "New drop", title: "Latest collection", linkLabel: "Shop the collection", count: 8 },
   types: { enabled: true, eyebrow: "Categories", title: "Shop by type" },
   weights: { enabled: true, eyebrow: "Fabric", title: "Know the weight", text: "GSM means grams per square metre. A higher number is a heavier cloth.", count: 5, items: [] },
