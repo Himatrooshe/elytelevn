@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getLanding } from "../../../lib/landing";
 
-export const metadata: Metadata = { title: "Help", description: "Delivery, payment, privacy and terms for elyteelevn orders." };
+export const metadata: Metadata = { title: "Help", description: "Delivery, payment, privacy and terms for elyteelevn orders.", alternates: { canonical: "/help" } };
 
 export default async function HelpPage() {
   const { store, payments, policies } = await getLanding();

@@ -7,7 +7,7 @@ import { Policy } from "../../policy";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = (await params).slug;
   const page = (await getLanding()).policies.items.find(i => i.slug === slug);
-  return { title: page?.title ?? "Policy" };
+  return { title: page?.title ?? "Policy", description: page ? `${page.title} for elyteelevn orders: what to expect and what to do.` : undefined, alternates: { canonical: `/policies/${slug}` } };
 }
 
 export default async function PolicyPage({ params }: { params: Promise<{ slug: string }> }) {

@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getLanding } from "../../lib/landing";
 import { cover } from "./catalog";
 import { getCatalog } from "./catalog-server";
 import { Lookbook, ProductCard } from "./components";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const [products, landing] = await Promise.all([getCatalog(), getLanding()]);

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getLanding } from "../../../lib/landing";
+import { snippet } from "../../../lib/seo";
 import { DealCard } from "../components";
 
-export async function generateMetadata(): Promise<Metadata> { return { title: (await getLanding()).bundles.title }; }
+export async function generateMetadata(): Promise<Metadata> { const { bundles } = await getLanding(); return { title: bundles.title, description: snippet(bundles.text, "Ready-made elyteelevn outfit bundles at a set price."), alternates: { canonical: "/bundles" } }; }
 
 export default async function BundlesPage() {
   const { bundles } = await getLanding();

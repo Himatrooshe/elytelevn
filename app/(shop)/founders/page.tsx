@@ -7,7 +7,7 @@ import { platformNames, platformOf, type Platform } from "../social";
 
 const icons: Record<Platform, () => React.ReactElement> = { instagram: () => <InstagramIcon size={18}/>, facebook: () => <FacebookIcon/>, x: () => <XIcon/>, tiktok: () => <TikTokIcon/>, youtube: () => <YouTubeIcon/>, linkedin: () => <LinkedInIcon/>, whatsapp: () => <WhatsAppIcon/>, web: () => <GlobeIcon/> };
 
-export const metadata: Metadata = { title: "Our founders" };
+export const metadata: Metadata = { title: "Our founders", description: "Meet the people behind elyteelevn, a streetwear brand from Bangladesh.", alternates: { canonical: "/founders" } };
 
 export default async function Founders() {
   const { founders } = await getLanding();

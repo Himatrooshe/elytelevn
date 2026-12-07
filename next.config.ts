@@ -11,7 +11,9 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: security },
-      { source: "/11/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // The admin is kept out of search, but product photos stored under /11/media may still appear in Google Images.
+      { source: "/11", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/11/:path((?!media/).*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
 };

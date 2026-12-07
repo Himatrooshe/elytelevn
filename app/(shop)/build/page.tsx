@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getLanding } from "../../../lib/landing";
+import { snippet } from "../../../lib/seo";
 import { Bundle } from "../components";
 
-export async function generateMetadata(): Promise<Metadata> { return { title: (await getLanding()).build.title }; }
+export async function generateMetadata(): Promise<Metadata> { const { build } = await getLanding(); return { title: build.title, description: snippet(build.text, "Build your own elyteelevn outfit from hoodies, sweatshirts and sweatpants."), alternates: { canonical: "/build" } }; }
 
 export default async function BuildPage() {
   const { build } = await getLanding();
