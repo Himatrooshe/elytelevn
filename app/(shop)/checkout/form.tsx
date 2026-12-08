@@ -64,8 +64,8 @@ export function CheckoutForm({ fees, wallets, instructions }: { fees: Fees; wall
     <h1>Thank you!</h1>
     <p>Your order number is <strong>{done.number}</strong>.</p>
     {done.method === "cod"
-      ? <p>Please keep <strong>{formatPrice(done.total)}</strong> ready to pay in cash when your order arrives. We may call <strong>{done.phone}</strong> to confirm.</p>
-      : <p>We have your payment details for <strong>{formatPrice(done.total)}</strong>. We will check the payment and confirm your order. We may call <strong>{done.phone}</strong>.</p>}
+      ? <p>Please keep <strong>{formatPrice(done.total)}</strong> ready to pay in cash when your order arrives. We may call from<strong>{done.phone}</strong> to confirm.</p>
+      : <p>We have your payment details for <strong>{formatPrice(done.total)}</strong>. We will check the payment and confirm your order. We may call from<strong>{done.phone}</strong>.</p>}
     {done.email && <p className="muted">A confirmation is on its way to {done.email}. Check your spam folder if you don&apos;t see it.</p>}
     <Link className="button" href="/shop">Continue shopping</Link>
   </main>;
